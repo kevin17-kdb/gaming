@@ -1,12 +1,12 @@
 const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog')
 const games=[
  ['Beyond the Veil','Story adventure','Cross a fractured world, awaken ancient gates and find your way home together.','12 chapters · 96 crossings'],
- ['Room 309','Detective','One missing violinist. Two private case files. Follow a trail of forged evidence through a rain-soaked city.','8 connected cases'],
+ ['Room 309','Detective','One missing violinist. Two private case files. Follow a trail of forged evidence through a rain-soaked city.','32 connected cases'],
  ['Brush Rush','Drawing','Sketch impossible scenes while your crew tries to read your mind. The brush changes hands each round.','12 rounds'],
  ['Orbital Drift','Puzzle','A solar storm has severed the station grid. Rotate your own circuits to bring every module back online.','40 grids'],
  ['Silent Pact','Strategy','Take turns crossing a roof wired with alarms. Combine your private scans to reach the vault unseen.','32 floors']
 ]
-games.push(...arcadeTitles)
+games.push(...arcadeTitles,...worlds)
 const paths={
  search:'M17 17l5 5 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0',
  people:'M2 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 3q6 4 0 8 M18 14q4 1 4 7',
@@ -58,8 +58,8 @@ function favorite(i){
  let f=read('saved');f[i]=!f[i];save('saved',f);if(!lib)slide(0);cards()
 }
 function cards(){
- if(!lib)$('#filters').innerHTML=[...new Set(['All games','Story','Detective','Drawing','Puzzle','Strategy',...arcadeGroups])].map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')
- const visible=[1,21,37,93,2,3,4,0,...games.map((_,i)=>i).filter(i=>i>=5&&![21,37,93].includes(i))].filter(i=>lib?read('saved')[i]:filter==='All games'||games[i][1].startsWith(filter))
+ if(!lib)$('#filters').innerHTML=[...new Set(['All games','New','Story','Detective','Drawing','Puzzle','Strategy',...worldGenres,...arcadeGroups])].map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')
+ const visible=[1,101,136,146,181,191,106,166,21,37,93,2,3,4,0,...games.map((_,i)=>i).filter(i=>i>=5&&![21,37,93,101,136,146,181,191,106,166].includes(i))].filter(i=>lib?read('saved')[i]:filter==='All games'||(filter==='New'&&i>=101)||games[i][1].startsWith(filter))
  if(!lib)$("#count").textContent=visible.length+" titles"
  $(".grid").innerHTML=visible.map(i=>`<article><button class="card" onclick="details(${i})"><div class="cover">${cover(i,"tileart")}<span>${icon('people')} 2–4</span></div><strong>${games[i][0]}</strong><small>${games[i][1]}</small></button>${heart(i)}</article>`).join('')||'<p>Tap a heart to save a game.</p>'
 }
@@ -71,8 +71,8 @@ function findGames(){
 }
 function details(i){
  const [name,genre,desc,size]=games[i]
- modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · 2–4 players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label><label>World number · 1–256<input type="number" min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><small>Changes the generated setup where supported. Invite friends after creating a room.</small><button class="primary">${icon('plus')} Create room</button></form>`)
- $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value)}
+ modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · 2–4 players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label>World number · 1–256<input type="number" min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><small>Changes the generated setup where supported. Invite friends after creating a room.</small><button class="primary">${icon('plus')} Create room</button></form>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value,Number($('#caseStart')?.value||0))}
 }
 function roomDialog(c=''){
  modal(`<h2>Join room</h2><form><label>Display name<input required maxlength="18" value="${esc(user())}"></label><label>Room code<input id="code" required maxlength="8" placeholder="8 characters" value="${esc(c)}"></label><button class="primary">Join room</button></form>`)
@@ -82,11 +82,11 @@ async function request(a){
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)})
  const data=await r.json();if(data.error)throw Error(data.error);return data
 }
-async function connect(code,game,seed){
+async function connect(code,game,seed,startLevel=0){
  if(dlg.open){localStorage.nick=$('dialog input').value.trim();avatar()}
  const run=++epoch
  try{
- const s=await request({type:code?'join':'create',name:user(),game,seed,code,token:read('rooms')[code]?.token})
+ const s=await request({type:code?'join':'create',name:user(),game,seed,code,startLevel,token:read('rooms')[code]?.token})
  if(run!==epoch)return
  dlg.close();save('rooms',{...read('rooms'),[s.code]:{game:s.game,token:s.token}})
  history.replaceState(null,'','/?room='+s.code)
@@ -124,10 +124,11 @@ function render(s){
  el.style=g<5?art(g).replace('90deg','0deg'):coverStyle(g)
  const next=(type,label)=>id===0?`<button class="primary" onclick="send('${type}')">${label} ${icon('right')}</button>`:'Waiting for the host…'
  if(phase==='lobby'){
- el.innerHTML=`<div class="lobby"><b>PRIVATE ROOM · ${p.length}/4</b><h1>${code}</h1><p>Share this code with your crew. Each player needs a separate browser or device. Starting locks the party.</p>${p.length>1?next('start','Start game'):'Waiting for another player…'}</div>`;return
+ el.innerHTML=`<div class="lobby"><b>PRIVATE ROOM · ${p.length}/4 ${g===1?"· CASE "+(l+1):""}</b><h1>${code}</h1><p>Share this code with your crew. Each player needs a separate browser or device. Starting locks the party.</p>${p.length>1?next('start','Start game'):'Waiting for another player…'}</div>`;return
  }
  if(phase==='end'){
- el.innerHTML=`<div class="lobby"><h2>Campaign complete</h2><p>${['Time flows again. On the beach, a third lantern flickers to life.','The city hears the truth.','The gallery is complete.','Power restored. Welcome home, crew.','The vault is yours.'][g]??(s.points?winners(s):'All stages cleared by your team.')}</p><button class="primary" onclick="home()">Discover games</button></div>`;return
+ if(g===1&&l===8){el.innerHTML=`<div class="lobby"><h2>New files arrived</h2><p>Four more investigations are available.</p>${next('continue','Open case nine')}</div>`;return}
+ el.innerHTML=`<div class="lobby"><h2>Campaign complete</h2><p>${['Time flows again. On the beach, a third lantern flickers to life.','The ledger is open. Room 309 is full of music again.','The gallery is complete.','Power restored. Welcome home, crew.','The vault is yours.'][g]??(s.points?winners(s):'All stages cleared by your team.')}</p><button class="primary" onclick="home()">Discover games</button></div>`;return
  }
  if(phase==='won'){
  el.innerHTML=`<div class="lobby"><h2>${['Gate restored','Case solved','You guessed it','Station online','Vault reached'][g]??(s.points?'Match finished':'Stage cleared')}</h2><p>${esc(s.note)} · ${l+1} / ${s.total}</p>${next('next',l+1===s.total?'Finish':'Continue')}</div>`;return
@@ -135,6 +136,7 @@ function render(s){
  if(g>=5)el.style=coverStyle(g)+";background-color:#12171df0;background-blend-mode:multiply";else el.style.backgroundImage='linear-gradient(#090c12cf,#090c12eb),url(/'+g+'.webp)'
  const head=`<b>${['Crossing','Case','Round','Grid','Floor'][g]??(s.points?'Match':'Stage')} ${l+1} / ${s.total} · World ${s.seed}</b>`
  const w=b.w,grid=c=>`<div class="board" style="--w:${w}">${c.join('')}</div>`
+ if(g>=101)return journey(el,s,head)
  if(g>=5)return drawArcade(el,s,head)
  if(g===0){
  el.innerHTML=head+`<h2>${b.story[0]}</h2><p>${b.story[1]}</p><p>Collect your matching flame. ${b.open?'':'Stand on both plates ▣ together. '}Everyone must reach ◎. Use arrows or WASD.</p>
@@ -142,11 +144,11 @@ function render(s){
  drawMaze(b,id,l)
  }else if(g===1){
  const symbols='♠♥♦♣★☀☂☾♫⚑',other=(id+1)%p.length
- el.innerHTML=head+`<div class="scene" style="${art([5,6,6,7,7,5,8,8][l])}"><h2>${b.story[0]}</h2><p>${b.story[1]}</p></div>
+ el.innerHTML=head+`<div class="scene ${l>=8?'casefile':''}" style="${l>=8?sheet(4,l-7):art([5,6,6,7,7,5,8,8][l])}"><h2>${b.story[0]}</h2><p>${b.story[1]}</p></div>
  <p>Your key for player ${other+1} · Read the digits under their symbols to them.</p>
  <div class="key">${b.key.map((v,i)=>`<span>${symbols[i]}<br>${v}</span>`).join('')}</div>`+
  (b.unlocked[id]?`<p class="clue">Private file · ${b.clues.join(' ')}</p>`:`<p>Ask player ${(id+p.length-1)%p.length+1} to decode your lock <strong>${b.code.map(i=>symbols[i]).join(' ')}</strong></p><form id="decode"><input required inputmode="numeric" placeholder="Digits in order"><button class="primary">Unlock</button></form>`)+
- `<p>${b.story[2]} ${b.unlocked.every(Boolean)?'Agree on one suspect.':'Unlock all files to vote.'} ${esc(s.note)}</p><div class="suspects">${b.people.map(([name,...facts])=>`<button ${b.unlocked.every(Boolean)?'':'disabled'} onclick="send('vote','${name}')">${name} ${Object.values(s.votes).filter(x=>x===name).length||''}<small>${facts.join(' · ')}</small></button>`).join('')}</div>`
+ exhibitPanel(b,id)+`<p>${b.story[2]} ${b.unlocked.every(Boolean)?'Agree on one suspect.':'Unlock all files to vote.'} ${esc(s.note)}</p><div class="suspects">${b.people.map(([name,...facts])=>`<button ${b.unlocked.every(Boolean)?'':'disabled'} onclick="send('vote','${name}')">${name} ${Object.values(s.votes).filter(x=>x===name).length||''}<small>${facts.join(' · ')}</small></button>`).join('')}</div>`
  if($('#decode'))$('#decode').onsubmit=async e=>{e.preventDefault();await send('decode',$('#decode input').value);if(!state?.board.unlocked?.[id])notify('Check the digits with your partner.')}
  }else if(g===2){
  const artist=b.artist===id

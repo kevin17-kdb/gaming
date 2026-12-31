@@ -1,6 +1,8 @@
+import {worldLengths,worldSetup,worldView,worldAction} from "./world-engine.js"
+import {investigate} from "./investigate.js"
 import {stages,createArcade,arcadeView,arcadeAction} from "./arcade.js"
 import {chapters,cases,sketches} from './story.js'
-export const lengths=[96,8,12,40,32,...stages]
+export const lengths=[96,cases.length,12,40,32,...stages,...worldLengths]
 function random(seed){
  let x=seed|0
  return n=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return Math.floor(x/4294967296*n)}
@@ -14,6 +16,7 @@ export function setup(s){
  const {game:g,level:l,seed,players}=s,n=players.length,r=random(seed*10007+l*113+g)
  s.votes={};s.phase='play';s.moves=0;s.note=''
  const b=s.board={}
+ if(g>=101)return worldSetup(s,r,shuffle)
  if(g>=5)return createArcade(s,r,shuffle)
  if(g===0){
   const w=b.w=11+2*Math.min(6,Math.floor(l/12)),map=b.map=range(w*w).fill(0)
@@ -39,6 +42,7 @@ export function setup(s){
   b.answer=a[0];b.story=cases[l]
   b.clues=[['A security still places the subject at the '+a[2]+' entrance.','The timestamp falls in the '+a[3]+' shift.'],['A thread on the latch matches a '+a[1]+' coat.','A witness confirms the '+a[2]+' entrance.']]
   b.people=shuffle(b.people,r)
+  if(l>=8)investigate(b,l,r,shuffle)
   b.keys=range(n).map(()=>shuffle('0123456789'.split(''),r))
   b.codes=range(n).map(()=>range(3+l%3).map(()=>r(10)))
   b.unlocked=range(n).fill(false)
@@ -81,9 +85,11 @@ export function power(b){
  b.lit=[...lit]
 }
 export function view(s,id){
+ if(s.game>=101&&s.board)return {...s,players:s.players.map(p=>p.name),board:worldView(s,id),id}
  if(s.game>=5&&s.board)return {...s,players:s.players.map(p=>p.name),board:arcadeView(s,id),id}
- const {answer,clues,keys,codes,word,traps,solution,...b}=s.board||{}
+ const {answer,proof,clues,keys,codes,word,traps,solution,...b}=s.board||{}
  if(clues){
+  b.story=b.story.slice(0,3)
   b.clues=b.unlocked[id]?clues[id%2]:[]
   b.key=keys[(id+1)%keys.length]
   b.code=codes[id]
@@ -103,7 +109,9 @@ export function act(s,id,a){
   if(++s.level===lengths[g])s.phase='end';else setup(s)
   return true
  }
+ if(a.type==="continue"&&s.phase==="end"&&g===1&&s.level===8&&id===0){setup(s);return true}
  if(s.phase!=='play')return false
+ if(g>=101)return worldAction(s,id,a,setup)
  if(g>=5)return arcadeAction(s,id,a,setup)
  const win=()=>{s.phase='won'}
  if(g===0&&a.type==='move'&&[1,-1,w,-w].includes(x)){
@@ -116,10 +124,13 @@ export function act(s,id,a){
  }else if(g===1&&a.type==='decode'){
   if(x!==b.codes[id].map(i=>b.keys[id][i]).join(''))return false
   b.unlocked[id]=true
+ }else if(g===1&&b.exhibits&&b.unlocked.every(Boolean)&&a.type==="file"&&Number.isInteger(x)&&b.exhibits[x]){
+  b.filed[id]=x
  }else if(g===1&&b.unlocked.every(Boolean)&&a.type==='vote'&&b.people.some(p=>p[0]===x)){
   s.votes[id]=x
   if(s.players.every((_,i)=>s.votes[i]===x)){
-   if(x===b.answer){s.note=b.story[3];win()}
+   if(b.exhibits&&!s.players.every((_,j)=>b.filed[j]===b.proof)){s.note="Check the seal and ink. Everyone must file the matching exhibit, then vote again.";s.votes={}}
+   else if(x===b.answer){s.note=b.story[3];win()}
    else{s.note=x+' has a verified alibi. Compare your files again.';s.votes={}}
   }
  }else if(g===2&&id===b.artist&&a.type==='line'&&Array.isArray(x)&&x.length>=5&&x.length<=801&&x.length%2&&x.every(v=>Number.isFinite(v)&&v>=0&&v<=1000)&&b.lines.length<350){

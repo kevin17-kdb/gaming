@@ -20,13 +20,14 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
   await boot()
   for(const file of ['/', '/app.js','/style.css','/0.webp'])assert((await fetch(url+file)).ok)
   assert.equal((await fetch(url+'/rooms.sqlite')).status,404)
-  for(const game of [0,1,2,3,4,5,13,21,29,37,45,53,61,69,77,85,100]){
-   const {code,token}=await post({type:'create',game,seed:42})
+  for(const game of [0,1,2,3,4,5,13,21,29,37,45,53,61,69,77,85,100,...Array.from({length:20},(_,i)=>101+i*5),200]){
+   const {code,token}=await post({type:'create',game,seed:42,startLevel:14})
    assert(code&&token)
    const guest=await post({type:'join',code,name:'Two'})
    assert.equal(guest.id,1)
    const host=await post({type:'start',code,token})
    assert.equal(host.phase,'play')
+   assert.equal(host.level,game===1?14:0)
    assert((await post({type:'join',code})).error)
    const other=await post({type:'chat',code,token:guest.token,x:'hello'})
    assert(!JSON.stringify(other).includes(token))

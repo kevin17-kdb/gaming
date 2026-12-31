@@ -41,7 +41,8 @@ createServer(async(req,res)=>{
   if(type==='create'){
    if(!Number.isInteger(game)||!lengths[game]||!Number.isInteger(seed)||seed<1||seed>256)return fail('Invalid campaign.')
    do{code=randomBytes(4).toString('hex').toUpperCase()}while(get.get(code))
-   s={game,seed,code,level:0,players:[],phase:'lobby',chat:[],rev:0}
+   const level=game===1&&[8,14,20,26].includes(a.startLevel)?a.startLevel:0
+   s={game,seed,code,level,players:[],phase:'lobby',chat:[],rev:0}
   }else{
    if(!/^[A-F0-9]{8}$/.test(code))return fail('Enter the eight-character room code.')
    s=rooms.get(code)||JSON.parse(get.get(code)?.state||'null')

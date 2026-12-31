@@ -177,3 +177,26 @@ dialog[open]{animation:enter .22s ease-out}
  .arcade{gap:2px}
  .keys button{min-width:42px;padding:8px 11px}
 }
+
+.ship.dock,.journey .dock{background:#604624;color:#fff8c7;box-shadow:inset 0 0 0 2px #ffc459}
+.ship.dock small{color:#ffe17d;left:5px;top:1px;font-weight:700}
+.journey .ship{color:#79dfff}
+.ship.hue0,.keys .hue0{color:#ffadba;background:#633544}
+.ship.hue1,.keys .hue1{color:#a8d9ff;background:#25467a}
+.ship.hue2,.keys .hue2{color:#ffe394;background:#5d4c2a}
+.ship.hue3,.keys .hue3{color:#b0ffcf;background:#1e5142}
+.readout,.cargo{display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap;margin:12px auto}
+.readout span{background:#172333;border-radius:12px;padding:12px;min-width:110px;color:#a8b6cb}
+.readout strong{display:block;color:#fff;margin-top:7px;font-size:19px}
+.readout span:last-child strong{color:#ffe197}
+.cargo .readout{margin:0}
+.keys.deck{display:grid;grid-template-columns:repeat(4,1fr);max-width:380px}
+.deck button{min-height:62px;font-size:20px}
+.keys .lit,.evidence .lit{background:#31583c;color:var(--lime)}
+.scene.casefile{background-blend-mode:multiply;background-color:#737987;min-height:185px;text-shadow:0 1px 6px black}
+.evidence{background:#171b22cf;padding:14px;border-radius:14px}
+.evidence .keys{display:grid;grid-template-columns:repeat(3,1fr)}
+.evidence .keys button{padding:8px;font-size:14px}
+#filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin;scrollbar-color:#474e5b transparent}
+@media(max-width:580px){.scene.casefile p{max-width:100%!important}.cargo .readout span{min-width:88px;padding:8px}.cargo .readout strong{font-size:15px}}
+#caseStart{display:block;font:inherit;width:100%;margin-top:8px;padding:12px;color:white;background:#0d0e13;border:1px solid #42454c;border-radius:10px}

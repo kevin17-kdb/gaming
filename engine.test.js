@@ -39,10 +39,15 @@ for(const n of [2,3,4])for(const game of [0,1,2,3,4])test('Complete game '+game+
     const key=view(s,(id+n-1)%n).board.key
     play(id,'decode',view(s,id).board.code.map(k=>key[k]).join(''))
    })
+   if(l>=8){
+    for(let id=0;id<n;id++)play(id,"file",b.proof)
+    for(let id=0;id<n;id++)play(id,"vote",b.answer)
+   }else{
    const hints=[...view(s,0).board.clues,...view(s,1).board.clues].join(' ')
    const result=b.people.filter(([name,...facts])=>facts.every(f=>hints.includes(' '+f+' ')))
    assert.equal(result.length,1)
    s.players.forEach((_,id)=>play(id,'vote',result[0][0]))
+   }
   }else if(game===2){
    const id=(b.artist+1)%n
    assert(!view(s,id).board.word)

@@ -1,4 +1,5 @@
 function coverStyle(i){
+ if(i>=101)return sheet(Math.floor((i-101)/25),(i-101)%25)
  if(i<5)return 'background-image:url(/'+i+'.webp)'
  const v=i-5
  return `background-image:url(/set${v>>4}.webp);background-size:404% 404%;background-position:${.4+v%4*33.07}% ${.4+(v>>2)%4*33.07}%`
