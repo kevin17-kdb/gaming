@@ -20,7 +20,7 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
   await boot()
   for(const file of ['/', '/app.js','/style.css','/0.webp'])assert((await fetch(url+file)).ok)
   assert.equal((await fetch(url+'/rooms.sqlite')).status,404)
-  for(let game=0;game<5;game++){
+  for(const game of [0,1,2,3,4,5,13,21,29,37,45,53,61,69,77,85,100]){
    const {code,token}=await post({type:'create',game,seed:42})
    assert(code&&token)
    const guest=await post({type:'join',code,name:'Two'})
@@ -31,6 +31,7 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
    const other=await post({type:'chat',code,token:guest.token,x:'hello'})
    assert(!JSON.stringify(other).includes(token))
    if(game===2)assert(host.board.word&&!other.board.word)
+   if(game>=5){assert(!host.board.secret&&!other.board.secret);assert(!JSON.stringify(other).includes('secret'))}
    await stop();await boot()
    const restored=await post({type:'join',code,token})
    assert.deepEqual(restored.board,host.board)

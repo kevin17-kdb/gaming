@@ -1,5 +1,6 @@
+import {stages,createArcade,arcadeView,arcadeAction} from "./arcade.js"
 import {chapters,cases,sketches} from './story.js'
-export const lengths=[96,8,12,40,32]
+export const lengths=[96,8,12,40,32,...stages]
 function random(seed){
  let x=seed|0
  return n=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return Math.floor(x/4294967296*n)}
@@ -13,6 +14,7 @@ export function setup(s){
  const {game:g,level:l,seed,players}=s,n=players.length,r=random(seed*10007+l*113+g)
  s.votes={};s.phase='play';s.moves=0;s.note=''
  const b=s.board={}
+ if(g>=5)return createArcade(s,r,shuffle)
  if(g===0){
   const w=b.w=11+2*Math.min(6,Math.floor(l/12)),map=b.map=range(w*w).fill(0)
   function carve(i){
@@ -79,6 +81,7 @@ export function power(b){
  b.lit=[...lit]
 }
 export function view(s,id){
+ if(s.game>=5&&s.board)return {...s,players:s.players.map(p=>p.name),board:arcadeView(s,id),id}
  const {answer,clues,keys,codes,word,traps,solution,...b}=s.board||{}
  if(clues){
   b.clues=b.unlocked[id]?clues[id%2]:[]
@@ -101,6 +104,7 @@ export function act(s,id,a){
   return true
  }
  if(s.phase!=='play')return false
+ if(g>=5)return arcadeAction(s,id,a,setup)
  const win=()=>{s.phase='won'}
  if(g===0&&a.type==='move'&&[1,-1,w,-w].includes(x)){
   const j=b.pos[id]+x

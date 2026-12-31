@@ -1,6 +1,6 @@
 # Tandem
 
-A browser arcade for private parties of two to four. Five original games share one Node server. All artwork is bundled locally. Gameplay uses 2D Canvas, SVG and HTML.
+A browser arcade for private parties of two to four. 101 titles share one Node server. All artwork is bundled locally. Gameplay uses 2D Canvas, SVG and HTML.
 
 ![Beyond the Veil](public/0.webp)
 
@@ -17,7 +17,7 @@ npm start
 
 Open http://localhost:3000 and choose a game. Set your name and create a room. Invite a second person before starting. For a local test, open the link in a different browser profile or private window. Tabs in one profile share a player identity. On a trusted LAN, open the host computer's LAN address on both devices instead of localhost. For internet access run one Node process behind HTTPS with a persistent writable disk. Static hosting alone cannot run the game server.
 
-## Games
+## Original five games
 
 | Game | Campaign | How to play |
 | --- | --- | --- |
@@ -39,3 +39,26 @@ Each game takes a world number from 1 to 256. This varies layouts, clues or prom
 ## Verification
 
 Run npm test for automated campaign playthroughs at each party size, reachability checks on maze and heist worlds, and HTTP room, privacy and restart checks. The tests exercise game rules and the API. They do not test browser rendering.
+
+## Expansion catalog
+
+The other 96 titles use twelve related families of turn-based rules. Each has its own entry in public/catalog.js, with artwork in the six locally hosted sprite sheets. The eight titles per family share board controls. They are compact games, with 24 stages per cooperative title and 12 matches per competitive title. A stage is a new setup or round of the same game. The world number is a repeatable seed and does not guarantee a unique puzzle.
+
+| Family | What changes between titles |
+| --- | --- |
+| Switchcraft | The pattern of lights affected by one action |
+| Mechanisms | Permutations such as sliding, cycling columns, prefix reversal or moving a wagon to the back |
+| Expedition | Movement rules from alternating axes to sliding until blocked |
+| Piloting | How the second craft responds to the helm |
+| Detective | Paired evidence such as inconsistent records, alibis and compass readings |
+| Memory | The transformation applied to privately split sequences |
+| Alchemy | Available operations on a two-digit register |
+| Trading | Scoring items by weight, range, product or order |
+| Gardens | Legal placements and patterns to avoid |
+| Networks | Area covered by each installation |
+| Words | Letter extraction and reconstruction from private files |
+| Arena | Competitive scoring by formations, territory or draft value |
+
+Players alternate moves. For games with two private files, seats 1 and 3 get A, while 2 and 4 get B. Use chat to combine evidence. The current player can restart a cooperative stage. Where available, Show move follows a generated solution from the original position. It may ask you to restart if you used another route.
+
+The automated suite includes all expansion stages at party sizes 2, 3 and 4, each with a sample seed. It uses internal solutions to test legal transitions and deterministic moves to complete Arena matches. API tests sample every family. A minimal document test checks HTML templates and controls without rendering a browser. These checks do not assess enjoyment, balance or visual layout.

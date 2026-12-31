@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,existsSync} from 'node:fs'
+import {createContext,runInContext} from 'node:vm'
+import {setup,act,view,lengths} from './engine.js'
+
+// Exercise HTML templates with a minimal document, without requiring a browser.
+test('Catalog and every expansion board expose playable controls',()=>{
+ const nodes={}
+ const context=createContext({
+  document:{querySelector:q=>nodes[q]??={close(){},showModal(){},insertAdjacentHTML(){}}},
+  history:{replaceState(){}},location:{search:''},localStorage:{getItem(){}},URLSearchParams,clearTimeout
+ })
+ for(const file of ['catalog','boards','app'])runInContext(readFileSync('public/'+file+'.js','utf8'),context)
+ assert.equal(nodes['.grid'].innerHTML.match(/<article>/g).length,101)
+ for(let game=5;game<101;game++){
+  assert(existsSync('public/set'+((game-5)>>4)+'.webp'))
+  const s={game,level:0,players:[{name:'One'},{name:'Two'}],chat:[],seed:135,total:lengths[game]}
+  setup(s)
+  context.details(game)
+  assert(nodes.dialog.innerHTML.includes(arcadeTitles[game-5][0]))
+  function draw(){
+   context.render(structuredClone(view(s,s.board.turn)))
+   const html=nodes['#stage'].innerHTML
+   assert(!html.includes('undefined'),game)
+   return html
+  }
+  if(s.board.study){
+   assert(draw().includes('Ready'))
+   for(const id of [0,1])act(s,id,{type:'ready'})
+  }
+  const markup=draw()
+  assert(markup.includes('Your turn'))
+  const x=s.board.f===11?0:s.board.secret.answer[0]
+  assert(markup.includes("onclick=\"send('pick',"+x+")\""))
+  assert(act(s,s.board.turn,{type:'pick',x}))
+  draw()
+ }
+})
