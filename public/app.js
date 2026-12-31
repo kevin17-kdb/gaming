@@ -1,0 +1,268 @@
+const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog')
+const games=[
+ ['Beyond the Veil','Story adventure','Cross a fractured world, awaken ancient gates and find your way home together.','12 chapters · 96 crossings'],
+ ['Room 309','Detective','One missing violinist. Two private case files. Follow a trail of forged evidence through a rain-soaked city.','8 connected cases'],
+ ['Brush Rush','Drawing','Sketch impossible scenes while your crew tries to read your mind. The brush changes hands each round.','12 rounds'],
+ ['Orbital Drift','Puzzle','A solar storm has severed the station grid. Rotate your own circuits to bring every module back online.','40 grids'],
+ ['Silent Pact','Strategy','Take turns crossing a roof wired with alarms. Combine your private scans to reach the vault unseen.','32 floors']
+]
+const paths={
+ search:'M17 17l5 5 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0',
+ people:'M2 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 3q6 4 0 8 M18 14q4 1 4 7',
+ heart:'M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z',
+ left:'M15 5 8 12l7 7',right:'M9 5l7 7-7 7',close:'M5 5l14 14M19 5 5 19',
+ play:'M6 4v16l14-8Z',plus:'M12 3v18M3 12h18',join:'M13 3h8v18h-8M3 12h13m-5-5 5 5-5 5',
+ star:'M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z'}
+const icon=(k,f=false)=>`<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="${f?'currentColor':'none'}" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[k]}"/></svg>`
+const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let hero=0,filter='All games',lib=false,state,timer,epoch=0,notice,ink=0,flag=false
+const read=k=>JSON.parse(localStorage.getItem(k)||'{}')
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
+const user=()=>localStorage.nick||'Guest'
+function notify(m){if(dlg.open){let err=dlg.querySelector('.error');if(!err){err=document.createElement('p');err.className='error';dlg.append(err)}err.textContent=m;return}$('output').textContent=m;clearTimeout(notice);notice=setTimeout(()=>$('output').textContent='',3200)}
+$('#search').innerHTML=icon('search')
+$('#join').insertAdjacentHTML('afterbegin',icon('join'))
+function avatar(){$('#profile').textContent=user()[0].toUpperCase()}
+avatar()
+function modal(html){
+ dlg.innerHTML=`<button class="close" aria-label="Close" onclick="dlg.close()">${icon('close')}</button>`+html
+ dlg.showModal()
+}
+function profileDialog(){
+ modal(`<h2>Your profile</h2><form><label>Display name<input required maxlength="18" value="${esc(user())}"></label><button class="primary">Save name</button></form><p>Applies to new rooms on this device.</p>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();localStorage.nick=$('dialog input').value.trim();avatar();dlg.close()}
+}
+function home(l=false){
+ state=null;epoch++;clearTimeout(timer);lib=l;dlg.close();history.replaceState(null,'','/')
+ $('#discover').className=l?'':'active';$('#library').className=l?'active':''
+ main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':'<section id="hero"></section><div class="bar"><h2>Explore games</h2><div id="filters"></div></div><div class="grid"></div>'
+ if(l){
+ $('#recent').innerHTML=Object.entries(read('rooms')).reverse().map(([c,r])=>`<button class="outline" onclick="connect('${c}')">${games[r.game][0]} · ${c} ${icon('right')}</button>`).join('')||'<p>Your rooms will appear here.</p>'
+ }else slide(0)
+ cards()
+}
+function art(i){return `background-image:linear-gradient(90deg,#06090fe8,#080a1066 40%,transparent 72%),linear-gradient(0deg,#06091077,transparent 35%),url(/${i}.webp)`}
+function slide(d){
+ hero=(hero+d+5)%5
+ let [name,genre,desc]=games[hero]
+ $('#hero').style=art(hero)
+ $('#hero').innerHTML=`<div class="feature">${icon('star',true)} FEATURED GAME</div>
+ <h1>${name}</h1><div class="meta">${icon('people')} 2–4 players <i></i> ${genre} <i></i> Co-op</div>
+ <p>${desc}</p><div class="actions"><button class="primary" onclick="details(${hero})">${icon('play',true)} Play now</button>${heart(hero)}</div>
+ <div class="dots">${games.map((g,i)=>`<button aria-label="Show ${g[0]}" class="${i===hero?'on':''}" onclick="slide(${i-hero})"></button>`).join('')}</div>
+ <div class="arrows">${['left','right'].map((k,i)=>`<button class="circle" aria-label="${i?'Next':'Previous'} game" onclick="slide(${i?1:-1})">${icon(k)}</button>`).join('')}</div>`
+}
+function heart(i){return `<button aria-label="Save ${games[i][0]}" aria-pressed="${!!read('saved')[i]}" class="circle" onclick="favorite(${i})">${icon('heart',read('saved')[i])}</button>`}
+function favorite(i){
+ let f=read('saved');f[i]=!f[i];save('saved',f);if(!lib)slide(0);cards()
+}
+function cards(){
+ if(!lib)$('#filters').innerHTML=['All games','Story','Detective','Drawing','Puzzle','Strategy'].map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')
+ $('.grid').innerHTML=[1,2,3,4,0].filter(i=>lib?read('saved')[i]:filter==='All games'||games[i][1].startsWith(filter)).map(i=>`<article><button class="card" onclick="details(${i})"><div class="cover"><img src="/${i}.webp" alt=""><span>${icon('people')} 2–4</span></div><strong>${games[i][0]}</strong><small>${games[i][1]}</small></button>${heart(i)}</article>`).join('')||'<p>Tap a heart to save a game.</p>'
+}
+function findGames(){
+ modal('<h2>Search games</h2><input type="search" placeholder="Title or genre"><div id="results"></div>')
+ const input=$('dialog input')
+ input.oninput=()=>$('#results').innerHTML=games.map((g,i)=>g.join(' ').toLowerCase().includes(input.value.toLowerCase())?`<button onclick="details(${i})"><img width="62" src="/${i}.webp">${g[0]}</button>`:'').join('')||'<p>No matching games.</p>'
+ input.oninput()
+}
+function details(i){
+ const [name,genre,desc,size]=games[i]
+ modal(`<img class="poster" src="/${i}.webp"><h2>${name}</h2><b>${size} · 2–4 players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label><label>World number · 1–256<input type="number" min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><small>Changes the puzzles or round order. Invite friends after creating a room.</small><button class="primary">${icon('plus')} Create room</button></form>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value)}
+}
+function roomDialog(c=''){
+ modal(`<h2>Join room</h2><form><label>Display name<input required maxlength="18" value="${esc(user())}"></label><label>Room code<input id="code" required maxlength="8" placeholder="8 characters" value="${esc(c)}"></label><button class="primary">Join room</button></form>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();connect($('#code').value.trim().toUpperCase())}
+}
+async function request(a){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)})
+ const data=await r.json();if(data.error)throw Error(data.error);return data
+}
+async function connect(code,game,seed){
+ if(dlg.open){localStorage.nick=$('dialog input').value.trim();avatar()}
+ const run=++epoch
+ try{
+ const s=await request({type:code?'join':'create',name:user(),game,seed,code,token:read('rooms')[code]?.token})
+ if(run!==epoch)return
+ dlg.close();save('rooms',{...read('rooms'),[s.code]:{game:s.game,token:s.token}})
+ history.replaceState(null,'','/?room='+s.code)
+ state=null;render(s);poll(run)
+ }catch(e){notify(e.message);if(state)poll(run)}
+}
+async function poll(run){
+ if(epoch!==run)return
+ await send('poll')
+ if(epoch===run)timer=setTimeout(()=>poll(run),450)
+}
+async function send(type,x){
+ const run=epoch
+ if(!state)return
+ try{
+ let {token,code,rev}=state,s=await request({token,code,rev,type,x})
+ if(run===epoch&&s.rev>state.rev)render(s)
+ }catch(e){notify(e.message)}
+}
+const colors=['#c3ff61','#6bdfff','#ffbd65','#fa90ee']
+function render(s){
+ const fresh=!state,old=state
+ state=s
+ const {id,game:g,players:p,phase,board:b,level:l,code}=s
+ if(fresh){
+ main.innerHTML=`<div class="bar"><h2>${games[g][0]}</h2><button class="outline" onclick="invite()">Copy invite · ${code}</button></div><div class="room"><section id="stage"></section><aside><b>Party</b><div id="party"></div><b>Room chat</b><div id="messages"></div><form id="chat"><input aria-label="Message" maxlength="220" placeholder="Send a message…" required><button class="primary">Send</button></form></aside></div>`
+ $('#chat').onsubmit=e=>{e.preventDefault();send('chat',$('#chat input').value);$('#chat').reset()}
+ }
+ $('#party').innerHTML=p.map((v,i)=>`<p style="color:${colors[i]}">${i+1} · ${esc(v)} ${i===id?'(you)':''} ${i===0?'♛':''} ${b.found?.[i]||b.unlocked?.[i]?'✓':''}</p>`).join('')
+ let m=$('#messages')
+ m.innerHTML=s.chat.map(([i,v])=>`<p><strong style="color:${colors[i]}">${esc(p[i])}</strong> ${esc(v)}</p>`).join('')
+ m.scrollTop=m.scrollHeight
+ if(!fresh&&old.phase===phase&&old.level===l&&old.moves===s.moves&&phase==='play')return
+ let el=$('#stage')
+ el.style=art(g).replace('90deg','0deg')
+ const next=(type,label)=>id===0?`<button class="primary" onclick="send('${type}')">${label} ${icon('right')}</button>`:'Waiting for the host…'
+ if(phase==='lobby'){
+ el.innerHTML=`<div class="lobby"><b>PRIVATE ROOM · ${p.length}/4</b><h1>${code}</h1><p>Share this code with your crew. Each player needs a separate browser or device. Starting locks the party.</p>${p.length>1?next('start','Start game'):'Waiting for another player…'}</div>`;return
+ }
+ if(phase==='end'){
+ el.innerHTML=`<div class="lobby"><h2>Campaign complete</h2><p>${['Time flows again. On the beach, a third lantern flickers to life.','The city hears the truth.','The gallery is complete.','Power restored. Welcome home, crew.','The vault is yours.'][g]}</p><button class="primary" onclick="home()">Discover games</button></div>`;return
+ }
+ if(phase==='won'){
+ el.innerHTML=`<div class="lobby"><h2>${['Gate restored','Case solved','You guessed it','Station online','Vault reached'][g]}</h2><p>${esc(s.note)} · ${l+1} / ${s.total}</p>${next('next',l+1===s.total?'Finish':'Continue')}</div>`;return
+ }
+ el.style.backgroundImage='linear-gradient(#090c12cf,#090c12eb),url(/'+g+'.webp)'
+ const head=`<b>${['Crossing','Case','Round','Grid','Floor'][g]} ${l+1} / ${s.total} · World ${s.seed}</b>`
+ const w=b.w,grid=c=>`<div class="board" style="--w:${w}">${c.join('')}</div>`
+ if(g===0){
+ el.innerHTML=head+`<h2>${b.story[0]}</h2><p>${b.story[1]}</p><p>Collect your matching flame. ${b.open?'':'Stand on both plates ▣ together. '}Everyone must reach ◎. Use arrows or WASD.</p>
+ <canvas id="maze" width="860" height="720"></canvas><div class="actions pad">${[-1,-w,w,1].map((d,i)=>`<button onclick="send('move',${d})">${'↖↗↙↘'[i]}</button>`).join('')}</div>`
+ drawMaze(b,id,l)
+ }else if(g===1){
+ const symbols='♠♥♦♣★☀☂☾♫⚑',other=(id+1)%p.length
+ el.innerHTML=head+`<div class="scene" style="${art([5,6,6,7,7,5,8,8][l])}"><h2>${b.story[0]}</h2><p>${b.story[1]}</p></div>
+ <p>Your key for player ${other+1} · Read the digits under their symbols to them.</p>
+ <div class="key">${b.key.map((v,i)=>`<span>${symbols[i]}<br>${v}</span>`).join('')}</div>`+
+ (b.unlocked[id]?`<p class="clue">Private file · ${b.clues.join(' ')}</p>`:`<p>Ask player ${(id+p.length-1)%p.length+1} to decode your lock <strong>${b.code.map(i=>symbols[i]).join(' ')}</strong></p><form id="decode"><input required inputmode="numeric" placeholder="Digits in order"><button class="primary">Unlock</button></form>`)+
+ `<p>${b.story[2]} ${b.unlocked.every(Boolean)?'Agree on one suspect.':'Unlock all files to vote.'} ${esc(s.note)}</p><div class="suspects">${b.people.map(([name,...facts])=>`<button ${b.unlocked.every(Boolean)?'':'disabled'} onclick="send('vote','${name}')">${name} ${Object.values(s.votes).filter(x=>x===name).length||''}<small>${facts.join(' · ')}</small></button>`).join('')}</div>`
+ if($('#decode'))$('#decode').onsubmit=async e=>{e.preventDefault();await send('decode',$('#decode input').value);if(!state?.board.unlocked?.[id])notify('Check the digits with your partner.')}
+ }else if(g===2){
+ const artist=b.artist===id
+ if(fresh||old.phase!==phase||old.level!==l){
+ el.innerHTML=head+`<h2>${artist?'Draw '+b.word:'Guess player '+(b.artist+1)+'’s scene'}</h2><p>${artist?'Draw without letters. Release each stroke to share it.':'Word lengths · '+b.guessLengths.join(' / ')}</p><canvas id="paper" width="1000" height="600"></canvas>`+(artist?`<div class="actions">${paints.map((v,i)=>`<button aria-label="Ink ${i}" style="background:${v}" class="circle" onclick="ink=${i}"></button>`).join('')}<button onclick="send('undo')">Undo</button></div>`:'<form id="guess"><input placeholder="Your guess" required><button class="primary">Guess</button></form>')+'<p id="guesses"></p>'
+ if(!artist)$('#guess').onsubmit=e=>{e.preventDefault();send('guess',$('#guess input').value);$('#guess').reset()}
+ paper(artist)
+ }
+ $('#guesses').textContent='Hint · '+b.hint+'    '+b.guesses.join(' · ')
+ redraw()
+ }else if(g===3){
+ el.innerHTML=head+`<h2>Restore the grid</h2><p>Connect every wire to the top left power source. Tap tiles with your colour dot to rotate clockwise. ${b.lit.length} / ${w*w} powered.</p>`+grid(b.tiles.map((v,i)=>`<button ${i%p.length!==id?'disabled':''} style="--c:${colors[i%p.length]}" class="tile ${b.lit.includes(i)?'lit':''}" onclick="send('rotate',${i})"><svg viewBox="0 0 40 40"><path stroke="currentColor" stroke-width="4" d="${['V0','H40','V40','H0'].map((d,k)=>v&(1<<k)?'M20 20'+d:'').join(' ')}"/><circle cx="20" cy="20" r="5" fill="currentColor"/></svg></button>`))
+ }else{
+ el.innerHTML=head+`<h2>${b.turn===id?'Your move':'Player '+(b.turn+1)+' moves'} · ${b.lives} lives</h2><p>Move ◆ one square horizontally or vertically toward ◎. Numbers count alarms in the surrounding 3×3 area, including the square itself. Share hidden readings. ${s.note}</p><button class="outline" onclick="flag=!flag;this.textContent=flag?'Mode · Mark':'Mode · Move'">Mode · ${flag?'Mark':'Move'}</button>`+grid(b.scans.map((v,i)=>`<button class="${b.revealed.includes(i)?'lit':''}" onclick="send(flag?'mark':'step',${i})">${i===b.pos?'◆':i===w*w-1?'◎':b.mark.includes(i)?'⚑':v??'?'}</button>`))
+ }
+}
+async function invite(){
+ try{await navigator.clipboard.writeText(location.href);notify('Invite link copied')}catch{modal('<h2>Share invite</h2><input readonly value="'+esc(location.href)+'">');$('dialog input').select()}
+}
+document.onkeydown=e=>{
+ if(state?.game!==0||state.phase!=='play'||dlg.open||e.target.tagName==='INPUT')return
+ let w=state.board.w,x={ArrowLeft:-1,ArrowRight:1,ArrowUp:-w,ArrowDown:w,a:-1,d:1,w:-w,s:w}[e.key]
+ if(x){e.preventDefault();send('move',x)}
+}
+function drawMaze(b,id,l){
+ const c=$('#maze').getContext('2d'),w=b.w,t=680/w
+ c.translate(430,28)
+ c.scale(1.18,.96);c.rotate(Math.PI/4);c.translate(-340/Math.SQRT2,-340/Math.SQRT2)
+ c.scale(.705,.705)
+ const xy=i=>[i%w*t,Math.floor(i/w)*t]
+ for(let layer=6;layer>=0;layer--)b.map.forEach((v,i)=>{
+  if(!v)return
+  const [x,y]=xy(i)
+  c.fillStyle=layer?'#18222d':`hsl(${154+l*7},21%,${31+i%8}%)`
+  c.fillRect(x+layer,y+layer,t-1,t-1)
+ })
+ const floor=document.createElement('canvas')
+ floor.width=860;floor.height=720
+ floor.getContext('2d').drawImage(c.canvas,0,0)
+ c.resetTransform()
+ const unit=t*.73
+ function at(i,paint){
+  const [x,y]=xy(i)
+  c.save()
+  c.translate(430+(x-y)*.588,28+(x+y+t)*.479)
+  c.scale(unit,unit)
+  paint()
+  c.restore()
+ }
+ function orb(x,y,r,color){
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+ }
+ function frame(now){
+  if(!c.canvas.isConnected)return
+  const time=now/700
+  c.clearRect(0,0,860,720);c.drawImage(floor,0,0)
+  for(let k=1;k<=80;k++){
+   c.globalAlpha=.35+.32*Math.sin(k+time)
+   orb(430+380*Math.sin(52*k+time*.015),700-(k*93+time*9)%680,1.6,'#ffeda3')
+  }
+  c.globalAlpha=1
+  at(b.exit,()=>{
+   c.shadowBlur=16;c.shadowColor=c.strokeStyle=b.open?'#ffedab':'#ff917c'
+   c.lineWidth=.07
+   for(let i=0;i<2;i++){
+    c.beginPath();c.ellipse(0,-.22,.38-i*.09,.51-i*.09,0,time+i*3,time+i*3+5.65);c.stroke()
+   }
+  })
+  b.switches.forEach(i=>at(i,()=>{
+   c.strokeStyle=b.open?'#86ffaa':'#ffc45f';c.lineWidth=.06;c.rotate(Math.PI/4)
+   c.strokeRect(-.27,-.27,.54,.54);c.strokeRect(-.15,-.15,.30,.30)
+  }))
+  b.lights.forEach((v,i)=>{if(!b.found[i])at(v,()=>{
+   c.translate(0,Math.sin(time*2+i)*.08-.18)
+   c.shadowBlur=22;c.shadowColor=colors[i]
+   c.rotate(Math.PI/4);c.fillStyle=colors[i];c.fillRect(-.19,-.19,.38,.38)
+   c.fillStyle='white';c.fillRect(-.065,-.065,.13,.13)
+  })})
+  b.pos.forEach((v,i)=>at(v,()=>{
+   const group=b.pos.map((p,k)=>p===v?k:-1).filter(k=>k>=0)
+   if(group.length>1){
+    c.translate((group.indexOf(i)-(group.length-1)/2)*.47,0);c.scale(.77,.77)
+   }
+   orb(0,.1,.23,'#0006')
+   c.translate(0,.025*Math.sin(time*3+i))
+   c.shadowBlur=10;c.shadowColor=colors[i]
+   c.fillStyle=colors[i];c.beginPath();c.moveTo(0,-.48)
+   c.lineTo(.27,.1);c.lineTo(-.26+Math.sin(time)*.06,.1);c.fill()
+   orb(0,-.39,.235,colors[i]);c.shadowBlur=0;orb(.02,-.37,.17,'#15232a')
+   orb(-.048,-.38,.029,'white');orb(.088,-.38,.029,'white')
+   if(i===id){
+    c.fillStyle='white';c.beginPath();c.moveTo(0,-.7);c.lineTo(-.13,-.87);c.lineTo(.13,-.87);c.fill()
+   }
+  }))
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(frame)
+ }
+ frame(performance.now())
+}
+const paints=['#182033','#ff516e','#ffad22','#279968','#375eee','#ac52d2']
+let redraw
+function paper(artist){
+ const canvas=$('#paper'),c=canvas.getContext('2d')
+ let stroke
+ function line([color,...coords]){
+ c.beginPath();c.lineWidth=7;c.lineCap=c.lineJoin='round';c.strokeStyle=paints[color]
+ for(let i=0;i<coords.length;i+=2)c.lineTo(coords[i],coords[i+1])
+ c.stroke()
+ }
+ redraw=()=>{c.clearRect(0,0,1000,600);state.board.lines.forEach(line);if(stroke)line(stroke)}
+ if(!artist)return
+ function point(e){
+ if(!stroke||stroke.length>=801)return
+ let r=canvas.getBoundingClientRect()
+ stroke.push(...[e.clientX-r.left,e.clientY-r.top].map(x=>Math.max(0,Math.min(1000,Math.round(x*1000/r.width)))))
+ redraw()
+ }
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);stroke=[ink];point(e)}
+ canvas.onpointermove=point
+ canvas.onpointerup=e=>{point(e);if(stroke)send('line',stroke);stroke=null}
+}
+const initial=new URLSearchParams(location.search).get('room')
+home()
+if(initial){if(read('rooms')[initial])connect(initial);else roomDialog(initial)}

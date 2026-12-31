@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tandem — Co-op Arcade</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><nav>
+<button class="logo" onclick="home()"><svg width="38" height="34" viewBox="0 0 38 34" fill="currentColor"><path d="M1 5h21l-4 7h-6L6 24 1 17l3-5H1zM37 29H16l4-7h6l6-12 5 7-3 5h3zM24 5h7L14 29H7z"/></svg>Tandem</button>
+<button id="discover" onclick="home()">Discover</button><button id="library" onclick="home(true)">My library</button>
+<span class="space"></span>
+<button id="search" aria-label="Search games" onclick="findGames()"></button>
+<button class="outline" id="join" onclick="roomDialog()">Join room</button>
+<button id="profile" onclick="profileDialog()" aria-label="Edit profile"></button>
+</nav></header>
+<main></main><dialog></dialog><output></output>
+<script src="/app.js"></script>
+</body></html>
