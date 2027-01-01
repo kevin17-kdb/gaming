@@ -16,10 +16,10 @@ function activateAudio(){
 if(typeof window!=='undefined'){
  document.addEventListener('pointerdown',activateAudio,{once:true})
  document.addEventListener('keydown',e=>{
-  if(!state||dlg.open||e.target.closest('input, select, textarea')||$('.handoff'))return
-  if(e.key==='Escape'){document.body.classList.remove('talking');if(state.game===1&&state.phase==='play')caseTab('search')}
+  if(!state||dlg.open||e.target.closest?.('input, select, textarea')||$('.handoff'))return
+  if(e.key==='Escape'){document.body.classList.remove('talking');if(!document.body.classList.contains('roaming')&&state.game===1&&state.phase==='play')caseTab('search')}
   if(e.key.toLowerCase()==='c')chatPanel()
-  if(state.game===1&&state.phase==='play'&&casePanel==='search'&&/^[123]$/.test(e.key))inspectSpot(+e.key-1)
+  if(!document.body.classList.contains('roaming')&&state.game===1&&state.phase==='play'&&casePanel==='search'&&/^[123]$/.test(e.key))inspectSpot(+e.key-1)
  })
 }
 function toggleSound(btn){activateAudio();muted=!muted;btn.textContent=muted?'Sound off':'Sound on';tone(620)}
@@ -96,6 +96,7 @@ function particles(canvas){
  function frame(t){
   if(!canvas.isConnected)return
   requestAnimationFrame(frame)
+  if(document.body.classList.contains('roaming'))return
   if(t-last<36)return
   last=t
   if(canvas.width!==canvas.clientWidth||canvas.height!==canvas.clientHeight){canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight}
@@ -109,6 +110,7 @@ function particles(canvas){
  frame(0)
 }
 function caseTab(tab){
+ if(globalThis.roam?.is3D()&&tab==="search"){globalThis.roam.panel(false);return}
  casePanel=tab;lastSpot=-1;investigateScene($('#stage'),state)
 }
 async function inspectSpot(i){

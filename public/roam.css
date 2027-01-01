@@ -1,0 +1,42 @@
+#roam,#resume3d,.roaming #stage,.roaming #atmosphere{display:none}
+.roaming #roam{display:block;height:calc(100dvh - var(--hud));width:100%;position:relative;overflow:hidden;background:#182034}
+.roaming.noir #stage[data-phase=play],.roaming #stage[data-phase=play]{display:none}
+#roam>canvas:first-child{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#roam>canvas:active{cursor:grabbing}
+.roaming.instruments #roam{display:none}
+.roaming.instruments #stage[data-phase=play]{display:grid}
+.roaming.instruments.noir #stage[data-phase=play]{display:flex}
+.roaming.instruments #resume3d{display:block;position:sticky;top:var(--hud);margin:auto;padding:12px 20px;background:#111c2d;border:1px solid #ffffff36;border-radius:12px;z-index:4}
+.mission{position:absolute;left:2.5%;top:4%;color:#fff;width:min(32%,350px);padding:16px 20px;background:linear-gradient(115deg,#0a101cda,#1218298a);backdrop-filter:blur(10px);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;pointer-events:none}
+.mission small{color:var(--accent);font-size:11px;font-weight:700;letter-spacing:2px}
+.mission h2{margin:6px 0;font-size:23px}
+.mission p,#intel{font-size:14px;color:#e7ebf3;margin:6px 0;line-height:1.4}
+#intel{color:#ffe1a8;max-height:20vh;overflow:auto;pointer-events:auto}
+#radar{position:absolute;bottom:6%;left:2.5%;width:clamp(104px,13vw,166px);height:auto;border:2px solid #fff7;background:#0d1924c9;box-shadow:0 4px 20px #0007;border-radius:20%;pointer-events:none}
+.controlLegend,.motionBar,#use{position:absolute;display:flex;gap:7px;align-items:center}
+.controlLegend{bottom:2%;left:50%;transform:translateX(-50%);background:#0c111aba;border-radius:20px;padding:9px 16px;color:#fcfcff;font-size:12px;white-space:nowrap;pointer-events:none}
+.motionBar{right:2.5%;bottom:8%}
+#roam button{min-height:42px;font-size:14px;color:white;padding:9px 14px;border-radius:9px;background:#08111dc9;border:1px solid #fff5;box-shadow:0 3px 9px #0004;touch-action:manipulation}
+#roam button:hover{background:#234464}
+#roam #use{bottom:18%;left:50%;transform:translateX(-50%);background:#ffe3a3;color:#141118;min-width:135px}
+#roam [hidden]{display:none}
+#joy{display:none}
+@media(pointer:coarse),(max-width:850px){
+ .controlLegend{display:none}
+ #joy{display:grid;place-items:center;position:absolute;width:112px;height:112px;bottom:5%;left:6%;background:#0b121c55;border-radius:50%;border:2px solid #fff6;touch-action:none}
+ #joy div{width:43px;height:43px;border-radius:50%;background:#fffb;box-shadow:0 2px 10px #0006}
+ #radar{top:3%;left:auto;right:3%;width:86px}
+ .motionBar{max-width:160px;flex-wrap:wrap;justify-content:end;bottom:4%}
+ #roam button{font-size:13px;padding:8px 10px}
+ .mission{top:3%;width:calc(93% - 91px);max-width:290px;padding:10px}
+ .mission h2{font-size:18px}
+ .mission p,#intel{font-size:12px}
+ #roam #use{bottom:25%}
+ .hud #perspective{font-size:11px}
+}
+@media(max-width:480px){.roaming .hud button[onclick^=toggleSound]{display:none}}
+
+
+#roam.overhead #radar,#roam.overhead .mission p,#roam.overhead .mission h2{display:none}
+#roam.overhead .mission{max-width:21%;padding:9px}
+@media(max-width:850px){#roam.overhead .mission{display:none}}

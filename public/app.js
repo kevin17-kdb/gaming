@@ -34,6 +34,7 @@ function profileDialog(){
  $('dialog form').onsubmit=e=>{e.preventDefault();localStorage.nick=$('dialog input').value.trim();avatar();dlg.close()}
 }
 function home(l=false){
+ globalThis.roam?.end()
  leaveStage();state=null;epoch++;clearTimeout(timer);lib=l;dlg.close();history.replaceState(null,'','/')
  $('#discover').className=l?'':'active';$('#library').className=l?'active':''
  main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':'<section id="hero"></section><div class="bar"><h2>Explore games <small id="count"></small></h2><div id="filters"></div></div><div class="grid"></div>'
@@ -120,6 +121,7 @@ function render(s){
  const before=state
  paintRoom(s)
  present(s,before)
+ globalThis.roam?.sync(s,before)
 }
 function paintRoom(s){
  const fresh=!state,old=state
@@ -177,7 +179,7 @@ async function invite(){
  try{await navigator.clipboard.writeText(location.href);notify('Invite link copied')}catch{modal('<h2>Share invite</h2><input readonly value="'+esc(location.href)+'">');$('dialog input').select()}
 }
 document.onkeydown=e=>{
- if(document.querySelector('.handoff')||state?.game!==0||state.phase!=='play'||dlg.open||e.target.tagName==='INPUT')return
+ if(document.body.classList.contains('roaming')||document.querySelector('.handoff')||state?.game!==0||state.phase!=='play'||dlg.open||e.target.tagName==='INPUT')return
  let w=state.board.w,x={ArrowLeft:-1,ArrowRight:1,ArrowUp:-w,ArrowDown:w,a:-1,d:1,w:-w,s:w}[e.key]
  if(x){e.preventDefault();send('move',x)}
 }
@@ -229,6 +231,7 @@ function drawMaze(b,id,l){
  }
  function frame(now){
   if(!c.canvas.isConnected)return
+  if(document.body.classList.contains('roaming')){requestAnimationFrame(frame);return}
   const time=now/700
   c.clearRect(0,0,860,720);c.drawImage(floor,0,0)
   for(let k=1;k<=80;k++){

@@ -10,6 +10,7 @@ const save=db.prepare('INSERT OR REPLACE INTO rooms VALUES(?,?,?)')
 const get=db.prepare('SELECT state FROM rooms WHERE code=?')
 const assets=new Map(readdirSync('public').map(f=>['/'+f,readFileSync('public/'+f)]))
 const rooms=new Map(),limits=new Map()
+const motion=new WeakMap()
 setInterval(()=>{
  limits.clear()
  for(const [key,s] of rooms)if(Date.now()-s.active>600000)rooms.delete(key)
@@ -49,6 +50,14 @@ createServer(async(req,res)=>{
    if(!s)return fail('Room not found or expired.')
   }
   let id=s.players.findIndex(p=>p.token===token)
+  if(type==="pose"){
+   if(id<0||s.local||s.phase!=="play"||s.level!==a.level)return fail("Inactive seat.")
+   const sample=a.x
+   if(!Array.isArray(sample)||sample.length!==6||!sample.every(v=>Number.isFinite(v)&&Math.abs(v)<128))return fail("Invalid movement.")
+   const frames=motion.get(s)||[]
+   frames[id]={sample,t:Date.now(),level:s.level};motion.set(s,frames)
+   return send(frames.map(f=>f&&f.level===s.level&&Date.now()-f.t<3000?f.sample:null))
+  }
   if(id<0){
    if(!['create','join'].includes(type)||s.phase!=='lobby'||s.players.length>=4)return fail('Room locked. Reconnect with the original browser.')
    token=randomBytes(24).toString('hex');id=s.players.push({token,name})-1;dirty=true

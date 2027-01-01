@@ -1,12 +1,12 @@
 # Tandem
 
-A browser arcade for private parties of two to four. 201 titles share one Node server. All artwork is bundled locally. Gameplay uses 2D Canvas, SVG and HTML.
+A browser arcade for private parties of two to four. 201 titles share one Node server. All artwork is bundled locally. Gameplay opens in a third-person WebGL scene. Classic mode keeps the Canvas, SVG and HTML controls available.
 
-![Beyond the Veil](public/0.webp)
+![Room 309 in WebGL](previews/room3d.webp)
 
 ## Start
 
-Use Node.js 22.13 or newer. Node 24 is recommended. There are no third-party runtime dependencies.
+Use Node.js 22.13 or newer. Node 24 is recommended. The server uses Node built-ins. Three.js r160 is bundled locally for the browser. See [the MIT license](THREE-LICENSE.txt).
 
 ```sh
 git clone https://github.com/kevin17-kdb/gaming.git
@@ -16,6 +16,20 @@ npm start
 ```
 
 Open http://localhost:3000 and choose a game. Choose **Share this screen** for immediate local play with 2–4 people. In games with simultaneous roles use the Pass button in the top bar. Turn-based games switch automatically. When a private turn opens, hand the device to the indicated player before revealing their view. Local seats share a trusted device and cannot join remotely. For separate screens, select **Online**, create a room and invite a second person before starting. For a local test, open the link in a different browser profile or private window. Tabs in one profile share a player identity. On a trusted LAN, open the host computer's LAN address on both devices instead of localhost. For internet access run one Node process behind HTTPS with a persistent writable disk. Static hosting alone cannot run the game server.
+
+## Third-person controls
+
+Walk with WASD or arrows. Hold Shift to sprint or left Ctrl to crouch. Press Space to jump. Drag to orbit and scroll to zoom. Touch devices have a joystick and action buttons.
+
+Walk to a marker and press E or tap its prompt. V toggles the overhead view where you can select puzzle tiles directly. Q opens rules, drawing tools or your detective notebook. Escape returns to the world. F mounts or dismounts the cyan bike in outdoor puzzle arenas. Steer with A and D, accelerate with W and reverse with S.
+
+| Follow the maze | Ride through the circuit arena |
+| --- | --- |
+| ![Walking](previews/path.webp) | ![Riding](previews/bike.webp) |
+
+The 201 entries share a stylized 3D prototype. Beyond the Veil uses actual maze cells for movement, pickups and plates. Room 309 has three searchable locations in a shared suite. Brush Rush displays the shared drawing on a 3D easel. Other titles use board pieces and action pads with their original turn rules. Use the instrument panel for detailed clues, votes, drawing, hints and restarts. Classic mode is also available when WebGL cannot start.
+
+Online players exchange short-lived avatar positions. The server validates puzzle actions separately. Only game progress is saved across restarts. Free movement and bike positions are cosmetic outside the maze, and bike ownership is local to each client.
 
 ## Original five games
 
@@ -27,7 +41,7 @@ Open http://localhost:3000 and choose a game. Choose **Share this screen** for i
 | Orbital Drift | 40 grids | Each colour owns different circuits. Tap your tiles to rotate them until the top left powers the whole board. |
 | Silent Pact | 32 heists | Combine private 3×3 alarm counts. Mark risks, then take turns advancing the shared piece. Three alarms reset the floor. |
 
-Each game takes a world number from 1 to 256. This varies layouts, clues or prompt order within the same campaigns. The story beats are fixed. The games are prototypes with illustrated scenes and puzzle boards.
+Each game takes a world number from 1 to 256. This varies layouts, clues or prompt order within the same campaigns. The story beats are fixed. The games share environments and puzzle systems.
 
 ## Persistence and limitations
 
@@ -85,7 +99,7 @@ For cases 9–32, search the scene, compare private records and combine the seal
 
 The server needs a persistent SQLite database to resume previous saves. Restart the Node process after updating files. The server preloads browser assets at startup.
 
-## In-game screenshots
+## Classic mode screenshots
 
 These captures show live play in a desktop WebKit window. The game scenes use illustrated backdrops, interactive sprites, Canvas and DOM controls. Related titles share environments and board mechanics.
 

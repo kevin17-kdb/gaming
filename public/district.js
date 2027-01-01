@@ -1,0 +1,180 @@
+import {T,group,box,ball,stone,cyl,spire,hoop,batch,seedRandom,label,glow,shadow,v} from './geometry.js'
+const metal='#283448',iron='#141c30',brass='#d19854',oak='#763f2c',cream='#e6c998'
+export function district(root,s,env,extent){
+ const noir=s.game===1,maze=s.game===0
+ const random=seedRandom(s.seed*700+s.level*35+s.game+1)
+ const night=noir||[1,3,7].includes(env),garden=maze||[0,2,5].includes(env)
+ const land=group(root),motion=[],blocks=[]
+ const accent=['#ffc979','#73e2ff','#ffb14f','#ff708d','#ff9d5d','#64ffd1','#ffedbd','#ffbb62'][env]
+ const glowCol='!'+accent
+ const dusk=night?'#314467':garden?'#e6b196':'#ec9169'
+ root.fog=new T.FogExp2(dusk,night?.014:.011)
+ root.background=new T.Color(dusk)
+ const sky=new T.Mesh(new T.SphereGeometry(215,40,24),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,uniforms:{rim:{value:new T.Color(dusk)},zenith:{value:new T.Color(night?'#070e29':garden?'#4774a1':'#43458a')},sun:{value:new T.Color(night?'#c7efff':'#fff0c6')}},
+  vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec3 direction;uniform vec3 rim,zenith,sun;
+   void main(){vec3 d=normalize(direction);float r=length(d-normalize(vec3(-.45,.28,-1.)));
+   vec3 sky=mix(rim,zenith,smoothstep(-.03,.69,d.y));
+   sky+=sun*(1.-smoothstep(.048,.052,r)) + sun*.29*exp(-r*8.);
+   gl_FragColor=vec4(sky,1.);
+   #include <colorspace_fragment>
+   }`
+ }))
+ sky.userData.temporary=true;sky.material.userData.owned=true;root.add(sky)
+ const hemi=new T.HemisphereLight(night?0xadccff:0xfff3d9,0x716587,night?1.36:1.92)
+ root.add(hemi)
+ const key=new T.DirectionalLight(night?0xa9cfff:0xffd193,night?1.9:2.55)
+ key.position.set(-17,22,-16);key.castShadow=true;root.add(key)
+ const radius=Math.min(32,extent+7)
+ Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:86})
+ key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0006;key.shadow.normalBias=.024
+ const fill=new T.DirectionalLight(0xc3e3ff,.65);fill.position.set(3,5,7);root.add(fill)
+ function lamp(x,z,h=3){
+  cyl(land,iron,x,h/2,z,.092,h);cyl(land,metal,x,.25,z,.31,.5)
+  cyl(land,brass,x,h-.16,z,.35,.13)
+  cyl(land,glowCol,x,h+.11,z,.28,.47)
+  spire(land,metal,x,h+.48,z,.62,.34)
+  glow(root,x,h+.11,z,accent,1.9)
+ }
+ function stop(x,z,w,d,h=2){
+  blocks.push({x,z,w:w/2,d:d/2,h})
+ }
+ function tree(x,z,h){
+  cyl(land,oak,x,h*.32,z,.13*h,h*.65)
+  for(let i=0;i<7;i++){
+   const color=(night?['#276b69','#319288','#428591']:env===0?['#895b34','#e58134','#e4ac55']:['#355e4e','#548956','#91b865'])[i%3]
+   stone(land,color,x+(random()-.5)*h*.47,h*(.68+random()*.37),z+(random()-.5)*h*.49,h*.42,h*.5,h*.45)
+  }
+ }
+ const outside=group(root)
+ if(!garden){
+  // Each building has its own silhouette and lit office windows.
+  for(let i=0;i<115;i++){
+   const a=i*2.4,dist=extent+10+random()*76,x=Math.cos(a)*dist,z=Math.sin(a)*dist
+   const h=10+random()**2*48,w=3+random()*7,d=3+random()*6
+   const tower=group(outside,x,-16,z);tower.rotation.y=Math.atan2(-x,-z)
+   box(tower,['#202c48','#324161','#3e4565','#1b2944'][i%4],0,h/2,0,w,h,d)
+   box(tower,metal,0,h+.52,0,w*.72,1.2,d*.62)
+   if(i%3===0){
+    cyl(tower,metal,0,h+2,0,.12,4)
+    ball(tower,'!#ff424f',0,h+4,0,.19)
+    box(tower,glowCol,0,h-.45,0,w+.02,.12,d+.02)
+   }
+   for(let j=1;j<h-1;j+=1.28){
+    if(random()<.25)continue
+    const light=random()<.55?'!#ffd29c':'!#9bb9ea'
+    const split=random()*.35
+    box(tower,light,-w*split,j,d/2+.014,w*(.84-split*2),.17,.04)
+    if(i%2===0)box(tower,light,w/2+.012,j,0,.03,.18,d*.77)
+   }
+  }
+ }else{
+  for(let i=0;i<85;i++){
+   const a=i*2.36,r=extent+16+random()*87,h=10+random()*38
+   const x=Math.cos(a)*r,z=Math.sin(a)*r
+   spire(outside,i%2?'#44617a':'#4a5b78',x,h/2-19,z,9+random()*22,h,14)
+   if(i%9===0){
+    const rock=group(root,x,h/2,z);spire(rock,'#60495a',0,0,0,5,7,5).rotation.z=Math.PI
+    cyl(rock,'#537355',0,3.52,0,5,.3);cyl(rock,cream,0,5,0,1.6,3)
+    spire(rock,metal,0,7.45,0,2.5,2.7)
+    batch(rock);motion.push(t=>rock.position.y=h/2+Math.sin(t*.45+i)*.6)
+   }
+  }
+ }
+ batch(outside);outside.traverse(o=>{o.castShadow=false;o.receiveShadow=false})
+ const e=extent
+ box(land,metal,0,-.68,0,e*2+1,1.28,e*2+1)
+ function railing(x,z,rot){
+  const rail=group(land,x,0,z);rail.rotation.y=rot
+  for(let i=-e;i<=e;i+=2)box(rail,iron,i,.52,0,.1,1.05,.1)
+  for(const y of [.25,.55,.99])box(rail,y>.8?brass:metal,0,y,0,e*2,.063,.07)
+ }
+ function room(){
+  for(let j=-e;j<e;j++)for(let i=-e;i<e;i+=4)box(land,(j+i)%3?oak:'#623625',i+2,-.05,j+.5,3.98,.1,.985)
+  box(land,'#682735',0,.008,0,8,.02,7)
+  for(const sgn of [-1,1]){
+   box(land,brass,0,.024,sgn*3.24,7.6,.01,.05)
+   box(land,brass,sgn*3.75,.024,0,.05,.01,6.5)
+   box(land,'#3c2430',sgn*e,2.7,0,.3,5.4,2*e)
+   for(let z=-e;z<=e;z+=2)box(land,'#ac7546',sgn*(e-.21),2.6,z,.19,5.2,.14)
+   for(let j=0;j<7;j++){
+    const x=sgn*(e-.3-j*.31)
+    cyl(land,j%2?'#812236':'#581c35',x,2.9,-e+.32,.49,5.8)
+   }
+   const sofa=group(land,sgn*2.2,0,-2.5)
+   box(sofa,'#4b1126',0,.42,0,3.2,.65,1.2)
+   box(sofa,'#752538',0,1.01,-.47,3.2,1,.35)
+   for(let k=-1;k<=1;k++)box(sofa,'#913440',k,.76,0,.97,.23,1)
+   for(let k of [-1,1])box(sofa,'#77223a',k*1.5,.78,0,.23,.65,1.3)
+   stop(sgn*2.2,-2.5,3.2,1.3,1.4)
+   const x=sgn*5.3
+   box(land,oak,x,.49,-.2,1.65,.98,2.8)
+   box(land,'#ba7341',x,1,-.2,1.8,.1,2.95)
+   stop(x,-.2,1.8,3,1.1)
+   cyl(land,brass,x,1.58,-1.1,.1,1)
+   spire(land,'!#ffbf63',x,2.07,-1.1,.95,.75,.95)
+   glow(root,x,1.93,-1.1,'#ff953f',3.5)
+   const lamp=new T.PointLight(0xffa349,19,8);lamp.position.set(x,2,-.8);root.add(lamp)
+   for(let j=0;j<9;j++)box(land,'#fff6db',x,1.08+j*.011,.15,.5,.012,.35).rotation.y=random()*.34
+   const frame=group(land,sgn*6.72,2.64,2.5)
+   box(frame,brass,0,0,0,.14,2,3.1);box(frame,metal,-sgn*.08,0,0,.04,1.78,2.9)
+   for(let j=0;j<12;j++)box(frame,j%2?brass:cream,-sgn*.12,random()-.5,random()*2.4-1.2,.05,.35,.18)
+  }
+  box(land,'#332334',0,2.7,e,2*e,5.4,.25)
+  box(land,oak,0,1.7,e-.22,2.2,3.4,.24)
+  for(let i=-e;i<=e;i+=1.4)box(land,iron,i,2.7,-e,.106,5.4,.12)
+  for(let y of [.5,2.6,5])box(land,iron,0,y,-e,2*e,.1,.12)
+  for(const z of [-2,2])box(land,brass,0,5.13,z,e*2,.09,.12)
+  for(let i=0;i<90;i++){
+   const drop=box(root,'!#91bbdc',(random()-.5)*14,0,-7.3-random()*1.8,.012,.2,.012)
+   const y=random()*6;motion.push(t=>drop.position.y=6-(y+t*5)%6)
+  }
+  box(land,'#482b1d',0,.34,0,2.5,.66,1.24)
+  box(land,'#aa7247',0,.68,0,2.6,.09,1.34);stop(0,0,2.6,1.34,.8)
+  const violin=group(land,0,.8,0);violin.rotation.y=.32
+  ball(violin,'#cc6125',-.47,0,0,.64,.18,.56)
+  ball(violin,'#b85021',-.06,0,0,.5,.17,.44)
+  box(violin,'#241823',.3,.085,0,1.26,.07,.095)
+  for(let i=-1;i<=1;i++)box(violin,cream,.18,.13,i*.025,1.37,.01,.007)
+ }
+ if(noir)room()
+ else{
+  for(let i=-e;i<e;i+=2)for(let j=-e;j<e;j+=2){
+   box(land,(i+j)%4?'#384553':'#414c59',i+1,-.05,j+1,1.985,.1,1.985)
+  }
+  for(let i=0;i<4;i++){
+   railing([0,e,0,-e][i],[e,0,-e,0][i],i*Math.PI*.5)
+   const a=i*Math.PI*.5
+   lamp((e-1)*Math.sign(Math.cos(a+.7)),(e-1)*Math.sign(Math.sin(a+.7)))
+  }
+  for(const sgn of [-1,1]){
+   for(let j=-e+3;j<e-1;j+=5){
+    const x=sgn*(e-1)
+    box(land,metal,x,.39,j,1.5,.8,2.5);stop(x,j,1.5,2.5)
+    if(garden)tree(x,j,3+random()*2)
+    else{
+     box(land,iron,x,1,j,1.27,.64,2.34)
+     for(let k=-3;k<=3;k++)box(land,glowCol,x-sgn*.65,1,j+k*.3,.05,.35,.054)
+    }
+   }
+  }
+ }
+ if(maze){
+  const {map,w}=s.board,step=3.3,half=(w-1)*.5
+  map.forEach((path,i)=>{
+   const x=(i%w-half)*step,z=(Math.floor(i/w)-half)*step
+   if(path){
+    box(land,'#456057',x,.014,z,step,.025,step)
+    return
+   }
+   const h=1.25+random()*.44
+   box(land,'#475564',x,h/2,z,step,h,step);box(land,'#859071',x,h,z,step,.18,step)
+   box(land,brass,x,h-.17,z,step+.04,.05,step+.04)
+   if(random()<.19)tree(x,z,2.4)
+   stop(x,z,step,step,h)
+  })
+ }
+ batch(land)
+ return {blocks,update:t=>motion.forEach(fn=>fn(t))}
+}
