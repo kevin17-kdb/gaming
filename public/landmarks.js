@@ -1,3 +1,4 @@
+import {seaSurface} from './weather.js'
 import {T,box,stone,group,ball,hoop,cyl,spire,glow,batch,painted,panel,seedRandom} from './geometry.js'
 
 export function setting(game,title){
@@ -23,7 +24,7 @@ export function landmarks(root,s,e,theme,accent,title){
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  if(theme==='suite'){
   // Persian rug, hand-cut parquet, brass clock, books and writing supplies.
-  flat(painted(c=>{
+  const rug=flat(painted(c=>{
    c.fillStyle='#642033';c.fillRect(0,0,1024,896)
    for(let i=0;i<8;i++){
     const n=9+i*5;c.lineWidth=i%3===0?5:1;c.strokeStyle=i%2?'#dda969':'#30192a';c.strokeRect(n,n,1024-2*n,896-2*n)
@@ -39,6 +40,9 @@ export function landmarks(root,s,e,theme,accent,title){
     c.beginPath();c.moveTo(0,238);c.bezierCurveTo(90,120,-70,126,0,30);c.bezierCurveTo(70,126,-90,120,0,238);c.stroke()
    }
   },1024,896),0,.039,0,8,7)
+  const original=rug.material
+  rug.material=new T.MeshStandardMaterial({map:original.map,roughness:.95})
+  rug.material.userData.owned=true;rug.receiveShadow=true;original.dispose()
   for(const sign of [-1,1]){
    const x=sign*5.3
    for(let i=0;i<5;i++){
@@ -160,17 +164,32 @@ export function landmarks(root,s,e,theme,accent,title){
    batch(engine);moves.push(t=>engine.rotation.z=(k?1:-1)*t*.12)
   }
  }else if(theme==='port'){
-  const sea=group(root)
-  box(sea,'#257985',0,-2.2,0,196,.2,196)
-  for(let j=0;j<500;j++)box(sea,j%4?'#58b2b7':cream,rand()*146-73,-2.05,rand()*146-73,rand()*4,.025,.12)
-  batch(sea);moves.push(t=>sea.position.y=.32*Math.sin(t*.85))
-  for(let j=0;j<10;j++){
-   const boat=group(root,rand()*92-46,-1,-e-6-rand()*39)
-   const sail=j%2?'#ffe4b0':'#d45b43'
-   ball(boat,ink,0,0,0,8,2,3);cyl(boat,gold,0,4,0,.14,10)
-   for(let k=1;k<29;k++)box(boat,sail,k*.067,8.9-k*.263,0,k*.12,.27,.12)
-   box(boat,lit,-.62,8.8,0,1.2,.42,.09)
-   batch(boat);moves.push(t=>{boat.rotation.z=.09*Math.sin(t+j);boat.position.y=.37*Math.sin(t*.85+j)-1})
+  moves.push(seaSurface(root))
+  for(let j=0;j<9;j++){
+   const boat=group(root,rand()*110-55,-1.8,-e-9-rand()*46)
+   const sail=j%3?'#f2e5d4':'#a34434'
+   ball(boat,ink,0,0,0,8,1.65,2.6)
+   ball(boat,cream,0,.38,0,7.9,1.05,2.51)
+   box(boat,cream,-.4,.97,0,2.35,.7,1.6)
+   box(boat,ink,-.4,1,0,2.41,.33,1.61)
+   cyl(boat,gold,0,4,0,.09,10)
+   for(const sign of [-1,1]){
+    const side=group(boat);side.rotation.y=sign*.17
+    const geo=new T.BufferGeometry()
+    const positions=[],idx=[]
+    for(let i=0;i<=20;i++){
+     const t=i/20
+     positions.push(.11*sign,8.77-t*7,0,sign*(.11+t*(sign===1?3.55:2.95)),8.77-t*7.25,Math.sin(t*3.14)*.74)
+     if(i){const k=i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}
+    }
+    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(idx);geo.computeVertexNormals()
+    const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({color:sign===1?sail:cream,side:T.DoubleSide}))
+    cloth.userData.temporary=true;cloth.material.userData.owned=true;side.add(cloth)
+   }
+   box(boat,lit,-.62,8.8,0,1.2,.3,.03)
+   batch(boat)
+   const yaw=rand()*1.3-.65
+   moves.push(t=>{boat.rotation.set(.07*Math.cos(t+j),yaw,.045*Math.sin(t+j));boat.position.y=.13*Math.sin(t*.85+j)-1.82})
   }
  }else if(theme==='rail'){
   for(const sign of [-1,1]){
@@ -195,18 +214,6 @@ export function landmarks(root,s,e,theme,accent,title){
    for(let j=0;j<7;j++)box(staticSet,lit,x+2.49*Math.sin(j*tau/7),h-1,z+2.49*Math.cos(j*tau/7),.29,1.6,.3)
    box(staticSet,'#d29a53',x,h+4.95,z,.09,3,.09);box(staticSet,'#b22531',x+1,h+5.8,z,2,1,.13)
   }
- }else if(theme==='grove'){
-  for(let i=0;i<25;i++){
-   const a=i*tau/25,r=e+2+rand()*5,x=r*Math.sin(a),z=r*Math.cos(a),h=3+rand()*7
-   cyl(staticSet,'#643626',x,h*.5,z,.66,h)
-   for(let j=0;j<13;j++)stone(staticSet,['#e98167','#ffb6a0','#c95c6a','#ffdeb7'][j%4],x+rand()*6-3,h+rand()*2,z+rand()*6-3,3.75,2.16,3.34)
-  }
-  if(s.game===0)s.board.map.forEach((path,i)=>{
-   if(path)return
-   const x=(i%s.board.w-(s.board.w-1)/2)*3.3,z=(Math.floor(i/s.board.w)-(s.board.w-1)/2)*3.3
-   for(let j=0;j<12;j++)stone(staticSet,['#42775b','#658657','#79994c'][j%3],x+rand()*2.8-1.4,1.55,z+rand()*2.8-1.4,.9,.64,.9)
-   if(rand()<.32)for(let j=0;j<8;j++)ball(staticSet,'#ffaba2',x+rand()*2-1,1.94,z+rand()*2-1,.22,.17,.23)
-  })
  }else if(theme==='atelier'){
   for(const sign of [-1,1]){
    for(let j=-3;j<=3;j++){

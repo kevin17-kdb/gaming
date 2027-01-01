@@ -1,8 +1,10 @@
+import {bike} from './motorcycle.js'
+import {cinema} from './cinema.js'
 import {trialScene} from './trials.js'
 import {trials,recordTurn} from './trial-rules.js'
 import {signals} from './signals.js'
 import {detail} from './detail.js'
-import {T,v,clamp,damp,clear,group,box,ball,cyl,hoop,batch} from './geometry.js'
+import {T,v,clamp,damp,clear,hoop} from './geometry.js'
 import {runner} from './actor.js'
 import {district} from './district.js'
 import {field,place,mazeSize,spacing} from './field.js'
@@ -51,29 +53,11 @@ function sync(s,old){
   notify('3D unavailable. Classic controls are active.')
  }
 }
-function bike(parent){
- const m=group(parent)
- for(const z of [-.81,.81]){
-  const tire=hoop(m,'#101118',0,.4,z,.31,.105);tire.rotation.y=Math.PI/2
-  for(const x of [-.1,.1])hoop(m,'!#66edff',x,.4,z,.24,.022).rotation.y=Math.PI/2
-  const center=cyl(m,'#202e41',0,.4,z,.43,.16);center.rotation.z=Math.PI/2
- }
- box(m,'#101927',0,.59,0,.44,.36,1.44)
- box(m,'#30bbd5',0,.79,-.34,.55,.41,.9).rotation.x=.24
- box(m,'#231e2b',0,.875,.28,.52,.15,.88)
- box(m,'!#ffe3a0',0,.82,-.824,.3,.11,.08)
- box(m,'!#ff3d4f',0,.85,.82,.38,.08,.04)
- box(m,'#152432',0,1.26,-.53,.97,.08,.06)
- for(const sign of [-1,1]){
-  box(m,'#d3ad71',sign*.148,.8,-.65,.048,.92,.058).rotation.x=.34
-  box(m,'#45546b',sign*.296,.43,.39,.115,.134,.82)
- }
- batch(m);return m
-}
 class Session{
  constructor(s){
   this.s=s;this.code=s.code;this.level=s.level
   this.root=new T.Scene()
+  this.film=cinema(renderer)
   this.camera=new T.PerspectiveCamera(57,1,.065,280)
   this.keys=new Set();this.stick={x:0,z:0}
   this.events=new AbortController()
@@ -89,7 +73,7 @@ class Session{
   this.bound=this.maze?(s.board.w*mazeSize/2+.65):this.inside?7:Math.max(13,Math.ceil((s.board.w||0)*.83)+6)
   this.region=district(this.root,s,chooseEnvironment(s.game,s.board),this.bound)
   this.players=s.players.map((_,i)=>{
-   const obj=runner(this.root,colors[i],this.region.theme,i)
+   const obj=runner(this.root,colors[i],this.region.theme,i,s.trial?.mode===1)
    const spawn=this.maze?place(s.board.pos[i],s.board.w,mazeSize):this.inside?v((i-1)*1.24,0,4.15):v((i-1)*1.15,0,Math.min(this.bound-2,(s.board.w||0)*.825+5))
    obj.root.position.copy(spawn)
    return {...obj,y:0,vy:0,speed:0,vel:v(),saddle:false,lastCell:this.maze?s.board.pos[i]:null}
@@ -113,16 +97,21 @@ class Session{
  dispose(){
   this.leaveDetail();this.events.abort();cancelAnimationFrame(this.frame);this.view.remove()
   this.root.traverse(o=>{if(o.isLight)o.shadow?.dispose()})
-  clear(this.root);renderer.renderLists.dispose()
+  this.film.dispose();clear(this.root);renderer.renderLists.dispose()
  }
  get me(){return this.players[this.s.id]}
  get pos(){return this.me.root.position}
  get paused(){return body.classList.contains('instruments')||body.classList.contains('talking')||!!$('dialog[open]')}
  resize(){
   const w=this.view.clientWidth||innerWidth,h=this.view.clientHeight||innerHeight
-  const ratio=quality===1?Math.min(2,Math.max(1.25,devicePixelRatio),2560/w):quality===2?Math.min(.85,1120/w):Math.min(1.5,devicePixelRatio,1800/w)*this.scale
+  const ratio=quality===1?Math.min(2,Math.max(1.25,devicePixelRatio),2560/Math.max(w,h)):quality===2?Math.min(.85,1120/Math.max(w,h)):Math.min(1.5,devicePixelRatio,1800/Math.max(w,h))*this.scale
   renderer.setPixelRatio(ratio)
   renderer.shadowMap.enabled=quality!==2
+  const shadow=this.region.key.shadow
+  const side=quality===1?2048:1024
+  if(shadow.mapSize.x!==side){
+   shadow.dispose();shadow.map=null;shadow.mapPass=null;shadow.mapSize.set(side,side)
+  }
   renderer.setSize(w,h,false)
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
  }
@@ -204,7 +193,7 @@ class Session{
   preset.onclick=()=>{
    quality=(quality+1)%3;localStorage.renderQuality=quality
    this.scale=1;this.resize();preset.textContent=qualityLevels[quality]
-   notify(['Auto · adaptive resolution','Ultra · higher pixel density','Smooth · lower resolution without dynamic shadows'][quality])
+   notify(['Auto · adaptive resolution','Ultra · cinematic lighting, 2K shadows and higher resolution','Smooth · lower resolution without dynamic shadows'][quality])
   }
   this.events.signal.addEventListener('abort',()=>preset.remove())
   on(window,'resize',()=>this.resize())
@@ -386,7 +375,7 @@ class Session{
   a.vy-=16.4*dt;a.y=Math.max(0,a.y+a.vy*dt)
   if(a.y===0)a.vy=0
   if(a.saddle){
-   this.ride.position.set(p.x,0,p.z);this.ride.rotation.y=a.root.rotation.y
+   this.ride.userData.spin(dt*a.speed);this.ride.position.set(p.x,0,p.z);this.ride.rotation.y=a.root.rotation.y
    this.ride.rotation.z=damp(this.ride.rotation.z,-clamp(x,-1,1)*clamp(a.speed/35,-.22,.29),8,dt)
    a.root.rotation.z=this.ride.rotation.z
    a.root.position.y=.23
@@ -394,7 +383,7 @@ class Session{
    if(this.ride)this.ride.rotation.z=0
   }
   // Pose and movement are independent of the room's turn order.
-  a.pose(dt,a.saddle?0:a.vel.length(),a.y,a.vy,t,low||a.saddle,performance.now()<this.reach||a.saddle)
+  a.pose(dt,a.saddle?0:a.vel.length(),a.y,a.vy,t,low,performance.now()<this.reach,a.saddle)
   if(this.ride)$('#motor').textContent=a.saddle?'Exit bike':'Ride'
   const focus=this.near(p,3)
   this.cursor.visible=!!focus
@@ -425,7 +414,7 @@ class Session{
    this.camera.rotation.set(-this.pitch,this.yaw,0,'YXZ')
    return
   }
-  const height=this.me.y*.79+1.26,dist=this.zoom*(this.me.saddle?1.32:1)
+  const height=this.me.y*.79+1.26,dist=this.zoom*(this.me.saddle?1.04:1)
   const pitch=this.maze?Math.max(.62,this.pitch):this.pitch
   const h=Math.cos(pitch)*dist
   const cam=this.camera.position
@@ -470,12 +459,16 @@ class Session{
   c.translate(this.pos.x,this.pos.z);c.rotate(-this.yaw)
   c.fillStyle='#ffffff';c.fillRect(-2/factor,-17/factor,4/factor,9/factor);c.restore()
  }
+ draw(){
+  const high=quality===1||quality===0&&this.scale>=.8
+  this.film.render(this.root,this.camera,high,this.inside?1.14:1.07)
+ }
  tick(ms){
   if(game!==this)return
   this.frame=requestAnimationFrame(t=>this.tick(t))
   const raw=(ms-this.now)/1000,dt=clamp(raw,.001,.085),t=ms*.001
-  if(!quality&&!this.paused&&raw>0&&raw<.3){
-   this.average=damp(this.average,raw,2,dt)
+  if(!quality&&!this.paused&&raw>0&&!document.hidden){
+   this.average=damp(this.average,Math.min(.15,raw),2,dt)
    if(ms>(this.adaptAt||0)){
     const next=clamp(this.scale+(this.average>.026?-.1:this.average<.018?.05:0),.65,1)
     if(next!==this.scale){this.scale=next;this.resize()}
@@ -488,7 +481,7 @@ class Session{
    this.players.forEach(a=>a.root.visible=false)
    this.layout.root.visible=!this.inside
    this.region.update(t);this.detail.update(dt);this.net(ms)
-   renderer.render(this.root,this.camera);return
+   this.draw();return
   }
   this.layout.root.visible=true
   this.move(dt,t);this.net(ms)
@@ -503,8 +496,8 @@ class Session{
     a.root.position.lerp(v(x,mounted?.23:0,z),1-Math.exp(-12*dt))
     a.root.rotation.y=turn(a.root.rotation.y,rot,dt*9)
     a.saddle=!!mounted
-    if(mounted&&this.ride){this.ride.position.set(x,0,z);this.ride.rotation.y=rot}
-    a.pose(dt,mounted?0:speed,y,0,t,a.saddle,a.saddle)
+    if(mounted&&this.ride){this.ride.userData.spin(dt*speed);this.ride.position.set(x,0,z);this.ride.rotation.y=rot}
+    a.pose(dt,mounted?0:speed,y,0,t,false,false,a.saddle)
    }else{
     if(this.maze&&this.s.bot){
      const dest=place(this.s.board.pos[i],this.s.board.w,mazeSize)
@@ -518,13 +511,13 @@ class Session{
      a.lastCell=this.s.board.pos[i];a.root.position.copy(place(a.lastCell,this.s.board.w,mazeSize))
     }
     a.saddle=!!this.s.local&&a.saddle
-    a.pose(dt,0,0,0,t,a.saddle,a.saddle)
+    a.pose(dt,0,0,0,t,false,false,a.saddle)
    }
   })
   this.players.forEach(a=>{a.root.visible=a===this.me?(!this.first&&!this.top):a.root.position.distanceTo(this.pos)>.54&&!this.top})
   this.look(dt);this.region.update(t);if(this.s.trial)this.layout.update(dt);else this.layout.update(t,this.camera)
   this.signals.update(ms,this.camera);this.radar()
-  renderer.render(this.root,this.camera)
+  this.draw()
  }
 }
 globalThis.roam={trialMenu,sync,end,panel,is3D:enabled}

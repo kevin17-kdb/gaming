@@ -22,7 +22,7 @@ export function group(p,x=0,y=0,z=0){
 }
 function unit(geo){
  return (p,col,x,y,z,w,h=w,d=w)=>{
-  const type=geo===cube&&w>1&&d>.45&&h<.25?(w>3.8||col==='#aa7247'||col==='#ba7341'?'oak':'paving'):''
+  const type=col==='#297b60'||col==='#257154'?'turf':geo===cube&&w>.45&&d>.35&&h<.25?(d<.4||w>3.8||col==='#aa7247'||col==='#ba7341'?'oak':'paving'):''
   let mat=material(col)
   if(type&&!mat.isMeshBasicMaterial){
    const key=type+col
@@ -68,6 +68,7 @@ export function clear(root){
  root.traverse(o=>{
   if(o.isInstancedMesh)o.dispose()
   if(o.userData.temporary)o.geometry.dispose()
+  if(o.material?.userData?.upholstery)o.material.dispose()
   if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose()}
  })
  root.clear()

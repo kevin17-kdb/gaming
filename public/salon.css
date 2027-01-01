@@ -68,7 +68,7 @@ button.dealCard:hover,button.dealCard:focus-visible{transform:translateY(-7px);b
 .salon .moves:empty{display:none}
 .salon .pasteboard.prism i{color:#fff}
 @media(max-height:800px){.salon{--c:clamp(46px,min(8vw,10.5vh),84px)}.salon header{padding:9px 4%}.salon .felt{gap:6px}.salon .opponent{--c:6vh}}
-@media(max-width:780px){.hud #quality{display:none}}
+@media(max-width:780px){.hud #quality{display:inline-flex;font-size:11px;padding-inline:4px}}
 .salon .pasteboard i,.pips{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .pips u{position:absolute;font:normal calc(var(--c)*.205)/1 Arial;text-decoration:none;transform:translate(-50%,-50%)}
 .salon .pasteboard i{font-size:calc(var(--c)*.5);padding:0;line-height:1}

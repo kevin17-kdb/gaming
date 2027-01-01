@@ -1,3 +1,6 @@
+import {lounge,sconces} from './suite.js'
+import {shrubs} from './greenery.js'
+import {skyDome,ridges} from './weather.js'
 import {landmarks,setting} from './landmarks.js'
 import {T,group,box,ball,stone,cyl,spire,hoop,batch,seedRandom,label,glow,shadow,v} from './geometry.js'
 const metal='#283448',iron='#141c30',brass='#d19854',oak='#763f2c',cream='#e6c998'
@@ -12,26 +15,15 @@ export function district(root,s,env,extent){
  const dusk=theme==='winter'?'#bee2f5':theme==='foundry'?'#883423':theme==='orbit'?'#221736':theme==='port'?'#a3d6db':night?'#314467':garden?'#e6b196':'#ec9169'
  root.fog=new T.FogExp2(dusk,theme==='orbit'?.004:night?.014:.011)
  root.background=new T.Color(dusk)
- const sky=new T.Mesh(new T.SphereGeometry(215,40,24),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{rim:{value:new T.Color(dusk)},zenith:{value:new T.Color(night?'#070e29':garden?'#4774a1':'#43458a')},sun:{value:new T.Color(night?'#c7efff':'#fff0c6')}},
-  vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 direction;uniform vec3 rim,zenith,sun;
-   void main(){vec3 d=normalize(direction);float r=length(d-normalize(vec3(-.45,.28,-1.)));
-   vec3 sky=mix(rim,zenith,smoothstep(-.03,.69,d.y));
-   sky+=sun*(1.-smoothstep(.048,.052,r)) + sun*.29*exp(-r*8.);
-   gl_FragColor=vec4(sky,1.);
-   #include <colorspace_fragment>
-   }`
- }))
- sky.userData.temporary=true;sky.material.userData.owned=true;root.add(sky)
- const hemi=new T.HemisphereLight(night?0xadccff:0xfff3d9,0x716587,night?1.36:1.92)
+ motion.push(skyDome(root,theme,dusk,night))
+ const hemi=new T.HemisphereLight(night?0xadccff:0xfff3d9,0x716587,night?1.22:1.46)
  root.add(hemi)
- const key=new T.DirectionalLight(night?0xa9cfff:0xffd193,night?1.9:2.55)
- key.position.set(-17,22,-16);key.castShadow=true;root.add(key)
+ const key=new T.DirectionalLight(night?0xa9cfff:0xffd193,night?1.95:3.1)
+ key.position.set(-12,17,-25);key.castShadow=true;root.add(key)
  const radius=Math.min(32,extent+7)
  Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:86})
  key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0006;key.shadow.normalBias=.024
- const fill=new T.DirectionalLight(0xc3e3ff,.65);fill.position.set(3,5,7);root.add(fill)
+ const fill=new T.DirectionalLight(0xc3e3ff,.46);fill.position.set(3,5,7);root.add(fill)
  function lamp(x,z,h=3){
   cyl(land,iron,x,h/2,z,.092,h);cyl(land,metal,x,.25,z,.31,.5)
   cyl(land,brass,x,h-.16,z,.35,.13)
@@ -42,11 +34,19 @@ export function district(root,s,env,extent){
  function stop(x,z,w,d,h=2){
   blocks.push({x,z,w:w/2,d:d/2,h})
  }
+ const bush=shrubs(root)
+ const foliage=seedRandom(s.seed*311+42)
  function tree(x,z,h){
-  cyl(land,oak,x,h*.32,z,.13*h,h*.65)
-  for(let i=0;i<7;i++){
-   const color=(night?['#276b69','#319288','#428591']:env===0?['#895b34','#e58134','#e4ac55']:['#355e4e','#548956','#91b865'])[i%3]
-   stone(land,color,x+(random()-.5)*h*.47,h*(.68+random()*.37),z+(random()-.5)*h*.49,h*.42,h*.5,h*.45)
+  const stem=group(land,x,0,z)
+  cyl(stem,oak,0,h*.33,0,.077*h,h*.66)
+  for(let i=0;i<11;i++){
+   const angle=2.4*i,spread=h*(.28-.016*i)
+   const branch=group(stem,0,h*(.35+i*.042),0)
+   branch.rotation.y=angle
+   const limb=cyl(branch,oak,spread*.48,h*.094,0,.029*h,Math.hypot(spread,h*.19))
+   limb.rotation.z=-Math.atan2(spread,h*.19)
+   const col=(theme==='winter'?['#98aeb6','#b4c7ca','#ecf0ee']:env===0?['#964121','#b6652a','#e8a849']:['#244c3a','#456132','#788742'])[i%3]
+   bush.add(col,x+Math.cos(angle)*spread,h*(.59+.042*i),z-Math.sin(angle)*spread,h*.31,h*.49,h*.33,angle)
   }
  }
  const outside=group(root)
@@ -74,16 +74,10 @@ export function district(root,s,env,extent){
    }
   }
  }else{
-  for(let i=0;i<85;i++){
-   const a=i*2.36,r=extent+16+random()*87,h=10+random()*38
-   const x=Math.cos(a)*r,z=Math.sin(a)*r
-   spire(outside,i%2?'#44617a':'#4a5b78',x,h/2-19,z,9+random()*22,h,14)
-   if(i%9===0){
-    const rock=group(root,x,h/2,z);spire(rock,'#60495a',0,0,0,5,7,5).rotation.z=Math.PI
-    cyl(rock,'#537355',0,3.52,0,5,.3);cyl(rock,cream,0,5,0,1.6,3)
-    spire(rock,metal,0,7.45,0,2.5,2.7)
-    batch(rock);motion.push(t=>rock.position.y=h/2+Math.sin(t*.45+i)*.6)
-   }
+  ridges(root,extent,theme==='winter')
+  for(let i=0;i<36;i++){
+   const a=i*2.4,r=extent+7+random()*7
+   tree(Math.sin(a)*r,Math.cos(a)*r,5+random()*7)
   }
  }
  batch(outside);outside.traverse(o=>{o.castShadow=false;o.receiveShadow=false})
@@ -106,11 +100,7 @@ export function district(root,s,env,extent){
     const x=sgn*(e-.3-j*.31)
     cyl(land,j%2?'#812236':'#581c35',x,2.9,-e+.32,.49,5.8)
    }
-   const sofa=group(land,sgn*2.2,0,-2.5)
-   box(sofa,'#4b1126',0,.42,0,3.2,.65,1.2)
-   box(sofa,'#752538',0,1.01,-.47,3.2,1,.35)
-   for(let k=-1;k<=1;k++)box(sofa,'#913440',k,.76,0,.97,.23,1)
-   for(let k of [-1,1])box(sofa,'#77223a',k*1.5,.78,0,.23,.65,1.3)
+   lounge(land,sgn*2.2)
    stop(sgn*2.2,-2.5,3.2,1.3,1.4)
    const x=sgn*5.3
    box(land,oak,x,.49,-.2,1.65,.98,2.8)
@@ -134,7 +124,13 @@ export function district(root,s,env,extent){
    const drop=box(root,'!#91bbdc',(random()-.5)*14,0,-7.3-random()*1.8,.012,.2,.012)
    const y=random()*6;motion.push(t=>drop.position.y=6-(y+t*5)%6)
   }
-  box(land,'#482b1d',0,.34,0,2.5,.66,1.24)
+  for(const x of [-1.08,1.08])for(const z of [-.47,.47]){
+   cyl(land,'#352018',x,.32,z,.114,.64)
+   for(const y of [.089,.54])cyl(land,'#ac7d41',x,y,z,.144,.06)
+   ball(land,'#643c2b',x,.42,z,.142,.14,.142)
+  }
+  box(land,'#502a1b',0,.55,0,2.36,.17,1.13)
+  box(land,brass,0,.629,0,2.51,.024,1.24)
   box(land,'#aa7247',0,.68,0,2.6,.09,1.34);stop(0,0,2.6,1.34,.8)
   const violin=group(land,0,.8,0);violin.rotation.y=.32
   const contour=new T.Shape()
@@ -170,10 +166,22 @@ export function district(root,s,env,extent){
   }
  }
  if(noir){
-  room();for(const x of [-4.08,4.08])stop(x,-6.48,3,.7)
+  room();sconces(root,land);for(const x of [-4.08,4.08])stop(x,-6.48,3,.7)
  }
  else{
-  for(let i=-e;i<e;i+=2)for(let j=-e;j<e;j+=2){
+  if(theme==='port'){
+   const grain=seedRandom(45)
+   for(let j=0;j<e*5;j++){
+    let x=-e
+    while(x<e-.01){
+     const w=Math.min(e-x,x===-e?1.5+grain()*3:4.6+grain()*1.6)
+     const z=-e+.2+j*.4
+     box(land,['#82553b','#936948','#8e6344','#7b543d'][Math.floor(grain()*4)],x+w*.5,-.05,z,w-.014,.1,.387)
+     if(w>.4)for(const k of [.09,w-.09])cyl(land,iron,x+k,.002,z,.032,.008)
+     x+=w
+    }
+   }
+  }else for(let i=-e;i<e;i+=2)for(let j=-e;j<e;j+=2){
    box(land,theme==='winter'?((i+j)%4?'#99b7ce':'#a5c3d5'):(theme==='grove'||theme==='port'||theme==='atelier')?((i+j)%4?'#8b5b3a':'#75452f'):(i+j)%4?'#384553':'#414c59',i+1,-.05,j+1,1.985,.1,1.985)
   }
   for(let i=0;i<4;i++){
@@ -198,12 +206,24 @@ export function district(root,s,env,extent){
   map.forEach((path,i)=>{
    const x=(i%w-half)*step,z=(Math.floor(i/w)-half)*step
    if(path){
-    box(land,'#456057',x,.014,z,step,.025,step)
+    box(land,'#393834',x,.014,z,step,.025,step)
+    for(let row=-1;row<=1;row++)for(let col=-1;col<=1;col++){
+     const slab=box(land,['#938672','#817a68','#786f62'][Math.floor(foliage()*3)],x+col*1.1,.028,z+row*1.1,1.08,.038,1.08)
+     slab.rotation.y=(foliage()-.5)*.018
+    }
+    for(let j=0;j<15;j++){
+     const leaf=stone(land,['#995123','#d1903e','#7f5627'][j%3],x+foliage()*3-.1-1.4,.061,z+foliage()*3-1.5,.065,.015,.13)
+     leaf.rotation.y=foliage()*6.28
+    }
     return
    }
    const h=1.25+random()*.44
    box(land,'#475564',x,h/2,z,step,h,step);box(land,'#859071',x,h,z,step,.18,step)
    box(land,brass,x,h-.17,z,step+.04,.05,step+.04)
+   for(let j=0;j<14;j++){
+    const angle=j*2.4,r=1.51*Math.sqrt((j+1)/14)
+    bush.add(['#446331','#50693a','#839546'][j%3],x+Math.sin(angle)*r,h+.13,z+Math.cos(angle)*r,1,.8,1,angle)
+   }
    if(random()<.19)tree(x,z,2.4)
    stop(x,z,step,step,h)
   })
@@ -214,6 +234,7 @@ export function district(root,s,env,extent){
  }
  const updateScene=landmarks(root,s,e,theme,accent,title)
  motion.push(updateScene)
+ bush.build()
  batch(land)
- return {theme,blocks,update:t=>motion.forEach(fn=>fn(t))}
+ return {theme,blocks,key,update:t=>motion.forEach(fn=>fn(t))}
 }

@@ -4,6 +4,20 @@ A browser arcade for private parties of two to four. The server hosts 228 room g
 
 ![Discover screen and local games](previews/discover.webp)
 
+## Live 3D graphics
+
+These captures show the WebGL game view in Ultra at 1070 × 676, including the controls. The browser draws each scene in real time.
+
+| Harbour Run | Street Striker |
+| --- | --- |
+| ![Rider on the pier](previews/harbour-run.webp) | ![Street Striker with goalkeeper](previews/street-striker.webp) |
+| **Beyond the Veil** | **Room 309** |
+| ![Garden maze](previews/beyond-the-veil.webp) | ![Suite with investigators](previews/room-309.webp) |
+
+The shared renderer uses depth-based contact shading, highlight compression and a small bloom filter. It uses a half-float colour target when supported. Animated waves, procedural clouds, instanced leaf clusters and mountain ridges add detail outdoors. Room 309 uses upholstered seating, fabric shading and warm practical lights.
+
+Walking uses a two-link leg solve. Riders use a seated pose with separate handlebar and knee positions. The football player takes a short step into the shot and the keeper follows the same lateral position used for saves. The characters still use procedural animation.
+
 ## In motion
 
 Choose a challenge on Discover or search by title. These three games use WebGL 2 and run on one device, with a solo score run or a two-player duel. Each player gets the same course before the difficulty increases. Three rounds decide the series. Scores and the first rider’s replay stay in memory for the match.
@@ -80,7 +94,7 @@ The stories combine branching text scenes with existing game systems. The 48 mis
 
 ## Camera and controls
 
-Select **Auto**, **Ultra** or **Smooth** in the desktop toolbar to cycle graphics quality. Auto changes resolution in response to frame times. Ultra raises pixel density and keeps dynamic shadows. Smooth trades resolution and dynamic shadows for lower GPU load. Camera drag and zoom use time-based smoothing.
+Select **Auto**, **Ultra** or **Smooth** in the game toolbar to cycle graphics quality. Auto adjusts resolution in response to frame times and bypasses the film pass when its scale falls below 80%. Ultra enables the film pass, increases resolution and uses a 2048 × 2048 shadow map. Smooth caps the longer side at 1120 pixels and skips both the film pass and dynamic shadows. Camera drag and zoom use time-based smoothing.
 
 Walk with WASD or arrows. Hold Shift to sprint or left Ctrl to crouch. Press Space to jump. Drag to orbit and scroll to zoom. Touch devices have a joystick and action buttons.
 

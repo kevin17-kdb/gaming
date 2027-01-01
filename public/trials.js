@@ -1,3 +1,5 @@
+import {football} from './football.js'
+import {runner} from './actor.js'
 import {group,box,ball,hoop,cyl,spire,batch,label,shadow,v} from './geometry.js'
 import {trials,newTrial,kick,stepTrial,sampleTrace} from './trial-rules.js'
 
@@ -9,7 +11,7 @@ function ring(parent,color,x,y,z,r,width){
 }
 function court(root){
  const paint=group(root)
- for(let j=0;j<10;j++)box(paint,j%2?'#297b60':'#257154',0,.009,j*2-9,20,.022,2)
+ for(let j=0;j<10;j++)for(let i=0;i<10;i++)box(paint,j%2?'#297b60':'#257154',2*i-9,.009,j*2-9,2,.022,2)
  for(const i of [-1,1]){
   box(paint,chalk,i*9.94,.04,0,.07,.025,20)
   box(paint,chalk,0,.04,i*9.94,20,.025,.07)
@@ -23,27 +25,21 @@ function court(root){
  for(let i=-12;i<=12;i++)box(paint,'#b2cacc',i*.32,1.3,-10.55,.02,2.6,.02)
  for(let i=1;i<9;i++)box(paint,'#b2cacc',0,i*.29,-10.55,7.8,.022,.022)
  batch(paint)
- const keeper=group(root,0,0,-9)
- box(keeper,'#db532a',0,.8,0,1.7,1.58,.3)
- for(let j=-2;j<3;j++)box(keeper,chalk,j*.31,.8,.16,.085,1.38,.02).rotation.z=-.17
+ const goalie=runner(root,'#ffd499','fair',1,true),keeper=goalie.root
+ keeper.position.z=-9;keeper.rotation.y=Math.PI
  const aim=group(root)
  for(let i=1;i<7;i++)cyl(aim,gold,0,.065,-i*.48,.11,.025)
- const orb=group(root),skin=group(orb,0,.42,0)
- ball(skin,'#faf5df',0,0,0,.78)
- for(let j=0;j<6;j++){
-  const patch=group(skin)
-  if(j<4)patch.rotation.y=j*Math.PI/2
-  else patch.rotation.x=(j===4?1:-1)*Math.PI/2
-  ball(patch,'#1b263a',0,0,.36,.23,.23,.072)
- }
- shadow(orb,.68)
+ const {orb,skin}=football(root)
  return (s,dt,cam,p)=>{
   const dx=s.ball.x-p.x,dz=s.ball.z-p.z
   aim.visible=Math.hypot(dx,dz)<=2.15
   aim.position.set(s.ball.x,0,s.ball.z)
   aim.rotation.y=Math.atan2(-dx,-dz)
-  keeper.position.x=s.keeper;orb.position.set(s.ball.x,0,s.ball.z)
-  skin.rotation.x+=dt*s.ball.vz*2.5;skin.rotation.z-=dt*s.ball.vx*2.5
+  keeper.position.x=s.keeper
+  keeper.rotation.z=Math.cos(s.time*(1.5+s.round*.45))*.12
+  goalie.pose(dt,0,0,0,s.time,true,false,false,true)
+  orb.position.set(s.ball.x,0,s.ball.z)
+  skin.rotation.x+=dt*s.ball.vz/.178;skin.rotation.z-=dt*s.ball.vx/.178
  }
 }
 function course(root,s){
@@ -97,9 +93,9 @@ export function trialScene(session,match,finish){
  const draw=mode===1?court(root):course(root,s)
  const p=session.pos,actor=session.me
  session.view.classList.add('trial')
- session.tilt=session.pitch=bike?.35:mode===1?.67:.54
- session.radius=session.zoom=bike?4.3:6
- p.set(0,0,bike?8:mode===1?6:7)
+ session.tilt=session.pitch=bike?.35:mode===1?.495:.54
+ session.radius=session.zoom=bike?4.3:mode===1?4.15:5.2
+ p.set(0,0,bike?8:mode===1?4.88:7)
  actor.saddle=bike;session.ride.visible=bike
  session.ride.position.copy(p)
  let ghost,cursor=0
@@ -122,15 +118,26 @@ export function trialScene(session,match,finish){
   $('#hop').textContent='Kick'
   $('#hop').onclick=()=>session.use()
  }
+ let windup=0
  const pin=v()
  const scoreName=['gates','goals','stars'][mode]
  function update(dt){
   if(s.over)return
+  if(windup>0){
+   windup-=dt
+   const b=s.ball,dx=b.x-p.x,dz=b.z-p.z,d=Math.hypot(dx,dz)
+   if(d>.75){
+    const distance=Math.min(dt*6,d-.75)
+    p.x+=distance*dx/d;p.z+=distance*dz/d
+   }
+   if(actor.root)actor.root.rotation.y=Math.atan2(-dx,-dz)
+   if(windup<=0&&kick(s,p))tone(170,.09)
+  }
   const prior=s.score,lives=s.lives
   for(let t=dt;t>0&&!s.over;t-=1/120)stepTrial(s,p,actor.y,Math.min(t,1/120))
   if(s.score>prior){
    tone(750)
-   if(mode===1){p.set(0,0,6);actor.vel.set(0,0,0);session.floorTarget=null;session.orbit=0}
+   if(mode===1){p.set(s.ball.x,0,4.88);actor.vel.set(0,0,0);session.floorTarget=null;session.orbit=0}
   }
   if(s.lives<lives)tone(115,.28)
   if(bike&&match.count===2){
@@ -155,5 +162,9 @@ export function trialScene(session,match,finish){
   if(call.textContent!==text)call.textContent=text
   if(s.over)finish(s)
  }
- return {root,targets:[],pin,update,shoot(){if(kick(s,p))tone(170,.09)}}
+ return {root,targets:[],pin,update,shoot(){
+  if(mode!==1||windup>0||s.over)return
+  if(Math.hypot(s.ball.x-p.x,s.ball.z-p.z)>2.15){kick(s,p);return}
+  actor.kick?.();windup=.235
+ }}
 }
