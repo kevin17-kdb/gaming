@@ -21,7 +21,7 @@ const read=k=>JSON.parse(localStorage.getItem(k)||'{}')
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
 const user=()=>localStorage.nick||'Guest'
 function notify(m){if(dlg.open){let err=dlg.querySelector('.error');if(!err){err=document.createElement('p');err.className='error';dlg.append(err)}err.textContent=m;return}$('output').textContent=m;clearTimeout(notice);notice=setTimeout(()=>$('output').textContent='',3200)}
-$('#search').innerHTML=icon('search')
+$('#search').innerHTML=icon('search')+'<span>Find a game</span>'
 $('#join').insertAdjacentHTML('afterbegin',icon('join'))
 function avatar(){$('#profile').textContent=user()[0].toUpperCase()}
 avatar()
@@ -33,11 +33,24 @@ function profileDialog(){
  modal(`<h2>Your profile</h2><form><label>Display name<input required maxlength="18" value="${esc(user())}"></label><button class="primary">Save name</button></form><p>Applies to new rooms on this device.</p>`)
  $('dialog form').onsubmit=e=>{e.preventDefault();localStorage.nick=$('dialog input').value.trim();avatar();dlg.close()}
 }
+const localEvents=[
+ ['Harbour Run','Motorcycle racing','Race through the gold gates'],
+ ['Street Striker','Football','Beat the moving keeper'],
+ ['Aftershock','Survival','Jump the shockwaves']
+]
+function startEvent(i){
+ if(globalThis.roam)return roam.trialMenu(i)
+ import('/roam.js').then(()=>roam.trialMenu(i)).catch(()=>notify('3D could not load. Refresh and try again.'))
+}
+function eventShelf(){
+ return `<section class="localGames"><div class="railHead"><h2>In motion</h2><small>3D games for one or two on this device</small></div>
+ <div class="events">${localEvents.map(([title,kind,desc],i)=>`<button onclick="startEvent(${i})"><span class="eventArt art${i}"></span><span class="eventCopy"><small>${kind}</small><strong>${title}</strong><span>${desc}</span></span>${icon('right')}</button>`).join('')}</div></section>`
+}
 function home(l=false){
  globalThis.roam?.end()
  leaveStage();state=null;epoch++;clearTimeout(timer);lib=l;dlg.close();history.replaceState(null,'','/')
  $('#discover').className=l?'':'active';$('#library').className=l?'active':''
- main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':'<section id="hero"></section><div class="shortcuts"><button onclick="category(&quot;Story&quot;)">Story campaigns <span>3 volumes</span></button><button onclick="category(&quot;Cards&quot;)">Card room <span>24 games</span></button><button onclick="category(&quot;Bots&quot;)">Play with Nova <span>Bot partner</span></button></div><div class="bar"><h2>Explore games <small id="count"></small></h2><div id="filters"></div></div><div class="grid"></div>'
+ main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':`<section id="hero"></section>${eventShelf()}<div class="bar"><h2>Browse games <small id="count"></small></h2><div id="filters"></div></div><div class="grid"></div>`
  if(l){
  $('#recent').innerHTML=Object.entries(read('rooms')).reverse().map(([c,r])=>`<button class="outline" onclick="connect('${c}')">${games[r.game][0]} · ${c} ${icon('right')}</button>`).join('')||'<p>Your rooms will appear here.</p>'
  }else slide(0)
@@ -46,13 +59,14 @@ function home(l=false){
 function art(i){return `background-image:linear-gradient(90deg,#06090fe8,#080a1066 40%,transparent 72%),linear-gradient(0deg,#06091077,transparent 35%),url(/${i}.webp)`}
 function slide(d){
  hero=(hero+d+5)%5
- let [name,genre,desc]=games[hero]
- $('#hero').style=art(hero)
- $('#hero').innerHTML=`<div class="feature">${icon('star',true)} FEATURED GAME</div>
- <h1>${name}</h1><div class="meta">${icon('people')} 2–4 players <i></i> ${genre} <i></i> Co-op</div>
- <p>${desc}</p><div class="actions"><button class="primary" onclick="details(${hero})">${icon('play',true)} Play now</button>${heart(hero)}</div>
- <div class="dots">${games.slice(0,5).map((g,i)=>`<button aria-label="Show ${g[0]}" class="${i===hero?'on':''}" onclick="slide(${i-hero})"></button>`).join('')}</div>
- <div class="arrows">${['left','right'].map((k,i)=>`<button class="circle" aria-label="${i?'Next':'Previous'} game" onclick="slide(${i?1:-1})">${icon(k)}</button>`).join('')}</div>`
+ let [name,genre,,size]=games[hero]
+ $('#hero').style.backgroundImage=`url(/${hero}.webp)`
+ const subtitles=['Find your flame. Cross the ruins together. Neither of you can open the final gate alone.','A violinist vanished during the blackout. You each hold a different piece of the story.','One player draws. Everyone else has twelve guesses to work out what’s on the canvas.','Repair a broken station. You can only rotate the circuits marked with your colour.','Your partner can see alarms you can’t. Talk each other across the roof to the vault.']
+ $('#hero').innerHTML=`<div class="lead">
+ <div class="feature">${genre} <i></i> ${size.split(' · ')[0]}</div>
+ <h1>${name}</h1><p>${subtitles[hero]}</p>
+ <div class="actions"><button class="primary" onclick="details(${hero})">${icon('play',true)} Play now</button>${heart(hero)}<span class="partySize">${icon('people')} 2–4</span></div></div>
+ <div class="featureList">${games.slice(0,5).map(([n],i)=>`<button class="${i===hero?'chosen':''}" aria-label="Show ${n}" aria-pressed="${i===hero}" onclick="slide(${i-hero})"><img src="/${i}.webp" alt=""><span>${n}</span></button>`).join('')}</div>`
 }
 function heart(i){return `<button aria-label="Save ${games[i][0]}" aria-pressed="${!!read('saved')[i]}" class="circle" onclick="favorite(${i})">${icon('heart',read('saved')[i])}</button>`}
 function favorite(i){
@@ -61,7 +75,7 @@ function favorite(i){
 function category(k){filter=k;cards();$('.bar').scrollIntoView({behavior:'smooth'})}
 function cards(){
  if(!lib){
-  const tabs=['All games','By gameplay','Cards','Story','Bots','New','Detective']
+  const tabs=['All games','By gameplay','Cards','Story','Bots','Detective','New']
   const more=[...new Set(games.map(g=>g[1]))].filter(k=>!tabs.includes(k)).sort()
   $('#filters').innerHTML=tabs.map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')+
    '<select aria-label="More genres" onchange="filter=this.value;cards()"><option value="All games">More genres</option>'+more.map(k=>`<option ${filter===k?'selected':''}>${k}</option>`).join('')+'</select>'
@@ -73,7 +87,7 @@ function cards(){
 function findGames(){
  modal('<h2>Search games</h2><input type="search" placeholder="Title or genre"><div id="results"></div>')
  const input=$('dialog input')
- input.oninput=()=>$('#results').innerHTML=games.map((g,i)=>g.join(' ').toLowerCase().includes(input.value.toLowerCase())?`<button onclick="details(${i})">${cover(i)}${g[0]}</button>`:'').join('')||'<p>No matching games.</p>'
+ input.oninput=()=>$('#results').innerHTML=localEvents.map((g,i)=>[...g,'3D local'].join(' ').toLowerCase().includes(input.value.toLowerCase())?`<button onclick="dlg.close();startEvent(${i})"><span class="mini art${i}"></span>${g[0]}</button>`:'').join('')+games.map((g,i)=>g.join(' ').toLowerCase().includes(input.value.toLowerCase())?`<button onclick="details(${i})">${cover(i)}${g[0]}</button>`:'').join('')||'<p>No matching games.</p>'
  input.oninput()
 }
 function details(i){

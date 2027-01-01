@@ -1,6 +1,20 @@
 # Tandem
 
-A browser arcade for private parties of two to four. 228 titles share one Node server. All artwork is bundled locally. Worlds open in third-person WebGL. The card room uses a responsive tabletop. Classic mode keeps the Canvas, SVG and HTML controls available.
+A browser arcade for private parties of two to four. The server hosts 228 room games. Three additional 3D games run locally. All artwork is bundled locally. Worlds open in third-person WebGL. The card room uses a responsive tabletop. Classic mode keeps the Canvas, SVG and HTML controls available.
+
+![Discover screen and local games](previews/discover.webp)
+
+## In motion
+
+Choose a challenge on Discover or search by title. These three games use WebGL 2 and run on one device, with a solo score run or a two-player duel. Each player gets the same course before the difficulty increases. Three rounds decide the series. Scores and the first rider’s replay stay in memory for the match.
+
+| Challenge | How to play |
+| --- | --- |
+| Harbour Run | Use W and S for throttle and reverse, A and D to steer, or push the stick forward and lean. Enter the gold gates in order. The white circle shows the following gate. In a duel the cyan marker follows the first rider’s recorded path. |
+| Street Striker | Stand behind the ball. The dots show the direction of the shot. Press E or tap Kick to shoot past the moving keeper. Shots bounce off the walls. |
+| Aftershock | Move with WASD or the stick. Use Space or Jump to clear expanding rings while collecting stars. Three hits end the turn. |
+
+Select Pause or press Escape to stop the clock. Drag to look around, press V for a map and R for first person. Each objective earns 100 points. Completing a course adds the remaining seconds, rounded up. Aftershock awards five points per remaining heart.
 
 ![Room 309 with two investigators](previews/human2.webp)
 

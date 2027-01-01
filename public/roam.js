@@ -1,3 +1,5 @@
+import {trialScene} from './trials.js'
+import {trials,recordTurn} from './trial-rules.js'
 import {signals} from './signals.js'
 import {detail} from './detail.js'
 import {T,v,clamp,damp,clear,group,box,ball,cyl,hoop,batch} from './geometry.js'
@@ -189,6 +191,7 @@ class Session{
   })
  }
  showTask(){
+  if(this.s.trial)return $('#perspective').click()
   if(this.inside)caseTab('notes')
   panel(true)
  }
@@ -207,7 +210,7 @@ class Session{
   on(window,'resize',()=>this.resize())
   on(window,'blur',()=>{this.keys.clear();this.stick={x:0,z:0}})
   on(window,'keydown',e=>{
-   if(e.key==='Escape'&&!$('dialog[open]')){this.leaveDetail();panel(false);return}
+   if(e.key==='Escape'&&!$('dialog[open]')){if(this.s.trial){e.preventDefault();$('#perspective').click();return}this.leaveDetail();panel(false);return}
    if(this.detail)return
    if(this.paused||e.target.closest?.('input,textarea,select'))return
    if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyF','KeyQ','KeyV','KeyR','KeyP','ShiftLeft','ShiftRight','Space','ControlLeft','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))return
@@ -215,7 +218,7 @@ class Session{
    if(e.repeat)return
    if(e.code==='KeyE')this.use()
    if(e.code==='KeyV')this.map()
-   if(e.code==='KeyP')$('#ping').click()
+   if(!this.s.trial&&e.code==='KeyP')$('#ping').click()
    if(e.code==='KeyR')this.eyes()
    if(e.code==='KeyF')this.mount()
    if(e.code==='KeyQ')this.showTask()
@@ -298,9 +301,11 @@ class Session{
   this.floorTarget=target||{p}
  }
  jump(){
+  if(this.s.trial?.mode===1)return this.use()
   if(this.me.y<.02&&!this.me.saddle){this.me.vy=5.9;tone(185)}
  }
  mount(){
+  if(this.s.trial)return
   if(!this.ride||this.me.y>0)return
   const a=this.me
   if(!a.saddle&&this.ride.position.distanceTo(this.pos)>2.6)return notify('Walk closer to the cyan bike.')
@@ -319,13 +324,14 @@ class Session{
   return best
  }
  use(target=this.near(this.pos,3)){
+  if(this.s.trial)return this.layout.shoot()
   if(!target||this.paused)return
   this.reach=performance.now()+350;this.floorTarget=null
   this.acted={p:target.p,moves:this.s.moves}
   target.run()
  }
  free(x,z){
-  const m=this.bound-.39
+  const m=this.s.trial?10.65:this.bound-.39
   if(Math.abs(x)>m||Math.abs(z)>m)return false
   return !this.region.blocks.some(o=>Math.abs(x-o.x)<o.w+.27&&Math.abs(z-o.z)<o.d+.27)
  }
@@ -336,7 +342,7 @@ class Session{
   const a=this.me,p=this.pos,k=this.keys
   let x=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft'))+this.stick.x
   let z=Number(k.has('KeyS')||k.has('ArrowDown'))-Number(k.has('KeyW')||k.has('ArrowUp'))+this.stick.z
-  const running=k.has('ShiftLeft')||k.has('ShiftRight')||Math.hypot(this.stick.x,this.stick.z)>.95
+  const running=this.s.trial?.mode===2||k.has('ShiftLeft')||k.has('ShiftRight')||Math.hypot(this.stick.x,this.stick.z)>.95
   const low=k.has('ControlLeft')
   let input=v(x,0,z).applyAxisAngle(v(0,1,0),this.top?0:this.yaw).clampLength(0,1)
   if(input.lengthSq())this.floorTarget=null
@@ -407,7 +413,7 @@ class Session{
   this.camera.fov=damp(this.camera.fov,fov,8,dt)
   this.camera.updateProjectionMatrix()
   if(this.top){
-   const size=this.maze?b.w*mazeSize:this.inside?15:b.w?b.w*spacing+(this.s.game<=4?1:5):14
+   const size=this.s.trial?24:this.maze?b.w*mazeSize:this.inside?15:b.w?b.w*spacing+(this.s.game<=4?1:5):14
    this.camera.position.set(0,size*Math.max(1.09,1.13/this.camera.aspect),.01)
    this.camera.lookAt(0,0,0);return
   }
@@ -424,6 +430,7 @@ class Session{
   const h=Math.cos(pitch)*dist
   const cam=this.camera.position
   cam.set(p.x+Math.sin(this.yaw)*h,height+Math.sin(pitch)*dist,p.z+Math.cos(this.yaw)*h)
+  if(this.s.trial?.mode===1){cam.x+=1.65*Math.cos(this.yaw);cam.z-=1.65*Math.sin(this.yaw)}
   if(this.inside){cam.x=clamp(cam.x,-6.72,6.72);cam.z=clamp(cam.z,-6.53,6.54)}
   this.camera.lookAt(p.x,height,p.z)
  }
@@ -457,7 +464,8 @@ class Session{
    b.lights.forEach((i,j)=>{if(!b.found[j])dot(place(i,b.w,mazeSize),colors[j],7)})
    b.switches.forEach(i=>dot(place(i,b.w,mazeSize),'#ffc273'))
   }else this.layout.targets.forEach(o=>dot(o.p,'#ffcd77',this.inside?7:3))
-  if(this.ride)dot(this.ride.position,'#60e9f5')
+  if(this.s.trial)dot(this.layout.pin,'#ffc455',10)
+  else if(this.ride)dot(this.ride.position,'#60e9f5')
   this.players.forEach((a,i)=>dot(a.root.position,colors[i],i===this.s.id?9:6))
   c.translate(this.pos.x,this.pos.z);c.rotate(-this.yaw)
   c.fillStyle='#ffffff';c.fillRect(-2/factor,-17/factor,4/factor,9/factor);c.restore()
@@ -514,12 +522,12 @@ class Session{
    }
   })
   this.players.forEach(a=>{a.root.visible=a===this.me?(!this.first&&!this.top):a.root.position.distanceTo(this.pos)>.54&&!this.top})
-  this.look(dt);this.region.update(t);this.layout.update(t,this.camera)
+  this.look(dt);this.region.update(t);if(this.s.trial)this.layout.update(dt);else this.layout.update(t,this.camera)
   this.signals.update(ms,this.camera);this.radar()
   renderer.render(this.root,this.camera)
  }
 }
-globalThis.roam={sync,end,panel,is3D:enabled}
+globalThis.roam={trialMenu,sync,end,panel,is3D:enabled}
 if(state)sync(state)
 
 
@@ -533,4 +541,46 @@ function footfall(theme,speed){
  gain.gain.setValueAtTime(Math.min(.055,.011*speed),t)
  gain.gain.exponentialRampToValueAtTime(.0001,t+.099)
  osc.connect(gain).connect(sound.destination);osc.start(t);osc.stop(t+.1)
+}
+
+function trialMenu(mode){
+ const [name,kind,rules]=trials[mode]
+ modal(`<section class="startTrial"><b>${kind} / Local 3D</b><h2>${name}</h2><p>${rules}</p>
+ <p>Three rounds. In a duel, take turns on the same device. Each objective earns 100 points. Finish early for a time bonus. Each surviving heart adds 5 points.</p>
+ <button class="primary" id="duel">Two players</button> <button class="outline" id="solo">Solo</button></section>`)
+ for(const [i,id] of ['solo','duel'].entries())$('#'+id).onclick=()=>runTurn({mode,count:i+1,round:0,seat:0,totals:Array(i+1).fill(0)})
+}
+function runTurn(match){
+ const {mode,round,seat}=match
+ dlg.close();end()
+ body.classList.add('playing')
+ main.innerHTML=`<div class="hud"><button onclick="home()">${icon('left')} Arcade</button><strong>${trials[mode][0]}</strong><span class="space"></span><button onclick="toggleSound(this)">${muted?'Sound off':'Sound on'}</button><button id="perspective">Pause</button></div><div class="room"></div>`
+ const s={trial:match,game:[101,29,3][mode],board:{w:0,f:0},seed:108+round,level:round,players:['P'+(seat+1)],local:true,id:0}
+ try{
+  renderer??=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  game=new Session(s)
+  game.layout=trialScene(game,match,result=>{
+   const winner=recordTurn(match,result.points)
+   const summary=match.totals.map((n,i)=>'P'+(i+1)+' · '+n+' pts').join('　 /　')
+   const reason=result.won?'Course cleared':result.lives===0?'Out of hearts':'Time’s up'
+   modal(`<section class="startTrial"><b>${reason} / Round ${round+1}</b><h2>${winner||'Player '+(seat+1)+' · '+result.points+' pts'}</h2>
+    <p>${result.score} of ${result.goal} ${['gates','goals','stars'][mode]} · ${result.time.toFixed(1)} seconds</p>
+    <p>${summary}</p>
+    <button id="advanceTrial" class="primary">${winner?'Play again':match.count>1?'Pass to player '+(match.seat+1):'Start round '+(match.round+1)}</button>
+    <button class="outline" onclick="home()">Arcade</button></section>`)
+   $('dialog .close').onclick=()=>home()
+   $('#advanceTrial').onclick=()=>winner?(dlg.close(),home(),trialMenu(mode)):runTurn(match)
+   dlg.addEventListener('cancel',e=>{if($('#advanceTrial')){e.preventDefault();home()}},{once:true,signal:game.events.signal})
+  })
+  const pause=()=>{
+   if(dlg.open)return
+   game.keys.clear();game.stick={x:0,z:0}
+   modal(`<h2>Paused</h2><p>${trials[mode][2]}</p><button class="primary" onclick="dlg.close()">Resume</button> <button class="outline" onclick="home()">Leave</button>`)
+  }
+  $('#perspective').onclick=pause
+  window.addEventListener('blur',pause,{signal:game.events.signal})
+ }catch(e){
+  console.error(e);home();notify('This challenge needs WebGL 2. Try enabling graphics acceleration.')
+ }
 }
