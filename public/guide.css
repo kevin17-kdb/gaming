@@ -1,0 +1,28 @@
+.roundGuide{background:#111b26df;border-radius:10px;color:#edf3f9;font-size:14px;text-align:left;line-height:1.45;margin:12px 0;padding:12px 14px;overflow-wrap:anywhere}
+.roundGuide strong{color:var(--accent,#bcfa70);font-size:13px;margin-right:5px}
+.roundGuide p,.roundGuide>div{margin:5px 0 0}
+.roundGuide button{font-size:13px;border-radius:7px;color:white;background:#344158;padding:8px 11px;margin:8px 6px 0 0;font-weight:650}
+.roundGuide button:hover,.roundGuide button[aria-pressed=true],#walkthrough button:first-of-type,.roundGuide button[onclick]{color:#081621;background:var(--accent,#bcfa70)}
+.altWin,.roundGuide [aria-live]{font-size:13px;color:#c8d7e6}
+.board .forecast{outline:3px solid #ffdf81!important;outline-offset:-4px;filter:brightness(1.35);z-index:1}
+#walkthrough{padding:8px 0 0;margin:9px 0 0;background:transparent;border-top:1px solid #ffffff3d;border-radius:0;pointer-events:auto}
+#roam .mission{max-height:54%;overflow:auto;pointer-events:auto;background:#0a111edb}
+#intel:empty{display:none}
+#playGuide{padding-top:12px}
+@media(max-width:960px){
+ .hud .helpPlay span{display:none}
+ .hud .helpPlay{flex:none;min-width:30px}
+ #walkthrough,#walkthrough button,#walkthrough strong{font-size:12px}
+ #walkthrough button{padding:6px 8px}
+ #roam .mission{max-height:42%}
+ .objective .roundGuide{margin:6px 0;padding:8px 10px;font-size:13px}
+}
+.board .beaconTile{box-shadow:inset 0 0 0 3px #ffc04e,inset 0 0 24px #ffbf4388!important}
+.board .beaconTile:after{content:'✦';color:#ffcf67;font-size:20px;position:absolute;left:8%;bottom:3%;text-shadow:0 1px 6px #000}
+@media(max-width:700px){
+ .roaming.instruments #stage[data-phase=play]{display:flex;flex-direction:column}
+ #stage .objective .roster{display:none}
+ #stage .objective .roundGuide button{min-height:36px}
+ #stage .objective .roundGuide [aria-live]{display:inline-block;margin-left:3px}
+ .hud{overflow-x:auto}
+}

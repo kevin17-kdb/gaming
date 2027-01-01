@@ -134,6 +134,7 @@ export function field(scene,s,ui){
      }
     }
    }
+   if(b.rescue?.beacons.includes(i))jewel(p,gold)
    if(g===4&&i===w*w-1)box(o,'#c68832',0,.5,0,.95,.61,.66)
    if(text&&text!=='·')label(root,text,x,.36,z,1.35,'#ffffff',true)
   })

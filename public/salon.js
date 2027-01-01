@@ -47,7 +47,7 @@ function renderTable(el,s){
  <small>${status.join('　·　')}</small></div>
  <div class="mine"><b>${title}${b.total!=null?'　·　'+b.total:''}</b>
  <div class="row ${k===6?'golf':''}">${hand}</div></div></div>
- <section class="decisions"><div class="tableNote">${esc(s.note)||(!live?'':mine?(direct?'Play a highlighted card or choose an action.':k===13?'Turn over a card.':rules):'Waiting for your partner…')}${live&&[3,7,8,9,10,13,14,17,19,22,23].includes(k)?'　·　Round '+b.score.join(' / '):''}</div>
+ <section class="decisions"><div class="tableNote">${esc([s.note,live?nextStep(s):''].filter(Boolean).join(' · '))}${live&&[3,7,8,9,10,13,14,17,19,22,23].includes(k)?'　·　Round '+b.score.join(' / '):''}</div>
  <div class="moves">${live?buttons.map(([x,v])=>command(x,v)).join(''):id===0?`<button onclick="send('next')">${level===6?'Series result':'Deal next round'} →</button>`:'Waiting for the host'}</div></section></section>`
 }
 function showRules(){

@@ -4,6 +4,15 @@ A browser arcade for private parties of two to four. 228 titles share one Node s
 
 ![Room 309 with two investigators](previews/human2.webp)
 
+## Finding a different game
+
+Choose **By gameplay** to see one title from each of the 32 puzzle families alongside the five original games, 24 card tables and three story campaigns. **All games** includes every variant. Each setup screen shows the goal. During play, **? How to play** explains the current seat's next action. In 3D, use **Open board** or Q to interact directly. On supported boards, hover or focus to see the effect, or use **Preview only** on touchscreens and switch back to play to commit.
+
+- The eight Switchcraft titles each have an optional pattern finish. Form the stated pattern and select Finish on your turn, or clear the lights as usual.
+- In Piloting, Helm, Tether and Gravity, select **Rescue run** before moving when offered. Land on the gold beacons and dock within the fuel budget. Each command costs one unit. Stages without a reachable pickup on the generated route use standard docking.
+- If the team runs out of moves, fuel or lives, the room host can retry the round. Brush Rush gives the team twelve guesses per drawing. A retry keeps the same drawing and artist.
+- **Retry this round** repeats a failed rescue. **Restart stage** during play resets to standard rules and offers the challenge again.
+
 ## Start
 
 Use Node.js 22.13 or newer. Node 24 is recommended. The server uses Node built-ins. Three.js r160 is bundled locally for the browser. See [the MIT license](THREE-LICENSE.txt).

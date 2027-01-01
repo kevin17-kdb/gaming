@@ -17,7 +17,7 @@ function walk(b,pos,d,count=1){
  return pos
 }
 // The same transitions construct reachable targets and execute player moves.
-function transition(b,i){
+export function transition(b,i){
  const {f,k,now:a,w}=b
  const [p,q]=a
  if(f===0){
@@ -329,6 +329,14 @@ export function worldView(s,id){
  const {f,path}=v
  if(secret.files){v.file=secret.files[id%2];v.role=id%2?'B':'A'}
  if([5,10,15].includes(f))v.length=secret.route.length
+ if(s.phase==='play'&&v.turn===id){
+  if(physical.includes(f))v.preview=v.options.map((_,i)=>transition(v,i))
+  if(f===3)v.preview=v.options.map((_,i)=>{
+   const [next]=flood(v,i)
+   return next.flatMap((c,j)=>c!==v.now[j]?[j]:[])
+  })
+  if(f===13)v.preview=v.options.map((_,i)=>scale({...v,path:[...v.path,i]}))
+ }
  if(f===6)delete v.goal
  if(f===9)v.legal=range(8).filter(i=>jump(v,i))
  if(f===13)v.totals=scale(v)
@@ -406,7 +414,14 @@ export function worldAction(s,id,a,setup){
  if(![5,7,8,10,13,15].includes(f))path.push(x)
  if(path.length>500)path.splice(0,100)
  b.turn=(id+1)%s.players.length;s.moves++;delete b.tip
- s.note=b.lost?'Challenge failed. Restart this stage to try again.':note
+ s.note=b.lost?({
+  3:'Out of colour changes with more than one colour left.',
+  9:'No legal jump reaches the remaining targets.',
+  13:'All cargo was assigned but the two totals missed their targets.',
+  17:(k===2||k===3)?'You took the last piece. Leave it to the rival.':'The rival took the last piece. You need to take it yourself.',
+  18:'Three waves breached the defence. Read the lane rule before choosing.',
+  19:'You won '+b.wins+' rallies and needed '+b.required+'.'
+ })[f]:note
  if(done)s.phase='won'
  return true
 }

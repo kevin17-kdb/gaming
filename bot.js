@@ -48,12 +48,12 @@ export function botMove(s){
  }
  const route=b.secret.route||b.secret.answer
  const n=b.path.length-(g<101&&b.f===2?1:0)
- if(b.lost)return move('restart')
+
  if(g>=101&&b.f===16){
   const first=b.open.length===1?b.open[0]:-1
   return move('pick',route.find(i=>!b.found.includes(i)&&i!==first&&(first<0||b.secret.deck[first].i===b.secret.deck[i].i)))
  }
  if(route?.[n]!=null&&move('pick',route[n]))return true
  for(let i=0;i<(b.options.length||b.w*b.w);i++)if(move('pick',i))return true
- return move('restart')
+ s.phase='failed';s.note='Nova has no legal move. Retry the round and choose another route.';return true
 }

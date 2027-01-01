@@ -37,7 +37,7 @@ function toolbar(s){
  return `<div class="hud">
  <button class="exit" onclick="home()" aria-label="Leave game">${icon('left')} <span>Arcade</span></button>
  <strong>${games[s.run?storyStart+s.run.story:s.game][0]}</strong><span id="identity"></span>
- <div class="space"></div><button onclick="toggleSound(this)">${muted?'Sound off':'Sound on'}</button>
+ <div class="space"></div><button class="helpPlay" aria-label="How to play" onclick="howToPlay()">?<span> How to play</span></button><button onclick="toggleSound(this)">${muted?'Sound off':'Sound on'}</button>
  <button onclick="fullScreen()" aria-label="Fullscreen" title="Fullscreen" class="expand">⛶</button>
  ${s.local||s.bot?'':`<button onclick="invite()" title="Copy invite">${icon('join')} <span>${s.code}</span></button>`}
  <button id="talk" onclick="chatPanel()">${icon('people')} <span>Party</span></button></div>`
@@ -69,7 +69,8 @@ function present(s,old){
   particles($('#atmosphere'))
  }
  if(old&&s.chat.at(-1)?.[0]!==id&&JSON.stringify(old.chat)!==JSON.stringify(s.chat)&&!body.classList.contains('talking'))$('#talk').classList.add('unread')
- if(old&&old.id===id&&old.phase===phase&&old.level===s.level&&old.moves===s.moves&&playing)return
+ if(old&&(old.phase!==phase||old.id!==id)&&document.querySelector('#playGuide'))dlg.close()
+ if(old&&old.game===g&&old.id===id&&old.phase===phase&&old.level===s.level&&old.moves===s.moves&&playing)return
  $('.hud strong').textContent=games[s.run?storyStart+s.run.story:g][0]
  if(s.bot)document.querySelector('.hud button[onclick="invite()"]')?.remove()
  const sameSeat=s.local&&playing&&[0,1,2,3].includes(g)
@@ -167,7 +168,10 @@ function investigateScene(el,s){
 }
 function decorate(el,s,old){
  const {game:g,board:b}=s
- if(g===2&&old?.phase==='play'&&old.id===s.id&&old.level===s.level&&el.querySelector('.objective'))return
+ if(g===2&&old?.phase==='play'&&old.id===s.id&&old.level===s.level&&el.querySelector('.objective')){
+  el.querySelector('.objective .roundGuide').innerHTML=guideContent(s)
+  return
+ }
  const grid=el.querySelector('.board'),keys=el.querySelector('.keys')
  const details=document.createElement('section')
  details.className='objective'
@@ -251,6 +255,7 @@ function decorate(el,s,old){
    })
   }
  }
+ mountGuide(details,game,s)
 }
 function instruments(s,keys){
  const {now,goal,f}=s.board

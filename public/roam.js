@@ -132,7 +132,7 @@ class Session{
    this.acted=null
   }
   if(old?.id!==s.id){
-   this.pinging=false;$('#ping').textContent='Ping';this.leaveDetail();this.message='';this.follow=null;panel(false)
+   this.pinging=false;$('#ping').textContent='Ping';this.leaveDetail();this.message='';this.follow=null;if(!old||s.game<3)panel(false)
    if(old)renderer.clear()
   }
   if(old&&old.code===s.code&&old.phase==='play'&&s.id===old.id&&old.moves===s.moves&&old.level===s.level&&this.layout)return
@@ -164,8 +164,9 @@ class Session{
   $('.mission p').textContent=this.s.run?serials[this.s.run.story][4][this.s.run.chapter][2+this.s.run.plan[this.s.run.step<2?0:1]]+' · '+text:text
   const info=[...stage.querySelectorAll('.tabletop>.file,.tabletop>.entry,.tabletop>.meter,.tabletop>.readout,.tabletop>.cargo,.tabletop>.ranking,.tabletop>b,.tabletop>p:not(:empty)')].map(n=>[...n.childNodes].map(child=>child.textContent.trim()).join(' ')).join('  •  ')
   $('#intel').textContent=this.maze?b.found.filter(Boolean).length+' / '+players.length+' crystals':g===1?this.message||'':info
-  $('#task').textContent=this.inside?'Notebook':g===2?'Studio':'Rules'
+  $('#task').textContent=this.inside?'Notebook':g===2?'Studio':'Board'
   $('#task').onclick=()=>this.showTask()
+  guideHUD(this.s,this)
   if(this.inside&&body.classList.contains('instruments')&&casePanel==='search')panel(false)
  }
  enterDetail(i){

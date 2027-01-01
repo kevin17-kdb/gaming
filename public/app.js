@@ -61,13 +61,13 @@ function favorite(i){
 function category(k){filter=k;cards();$('.bar').scrollIntoView({behavior:'smooth'})}
 function cards(){
  if(!lib){
-  const tabs=['All games','Cards','Story','Bots','New','Detective']
+  const tabs=['All games','By gameplay','Cards','Story','Bots','New','Detective']
   const more=[...new Set(games.map(g=>g[1]))].filter(k=>!tabs.includes(k)).sort()
   $('#filters').innerHTML=tabs.map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')+
    '<select aria-label="More genres" onchange="filter=this.value;cards()"><option value="All games">More genres</option>'+more.map(k=>`<option ${filter===k?'selected':''}>${k}</option>`).join('')+'</select>'
  }
- const visible=[storyStart,201,storyStart+1,202,storyStart+2,1,101,136,146,181,191,106,166,21,37,93,2,3,4,0,...games.map((_,i)=>i).filter(i=>i>=5&&i<storyStart&&i!==201&&i!==202&&![21,37,93,101,136,146,181,191,106,166].includes(i))].filter(i=>lib?read('saved')[i]:filter==='All games'||(filter==='Bots'&&i!==2||filter==='New'&&i>=201)||games[i][1].startsWith(filter))
- if(!lib)$("#count").textContent=visible.length+" titles"
+ const visible=[storyStart,201,storyStart+1,202,storyStart+2,1,101,136,146,181,191,106,166,21,37,93,2,3,4,0,...games.map((_,i)=>i).filter(i=>i>=5&&i<storyStart&&i!==201&&i!==202&&![21,37,93,101,136,146,181,191,106,166].includes(i))].filter(i=>lib?read('saved')[i]:filter==='All games'||(filter==='Bots'&&i!==2||filter==='New'&&i>=201)||filter==='By gameplay'&&(i<5||i>=201||(i<101?(i-5)%8:(i-101)%5)===0)||games[i][1].startsWith(filter))
+ if(!lib)$("#count").textContent=visible.length+(filter==='By gameplay'?' picks · one per puzzle family':' titles')
  $(".grid").innerHTML=visible.map(i=>`<article><button class="card" onclick="details(${i})"><div class="cover">${cover(i,"tileart")}<span>${icon('people')} ${i>=201?'2':'2–4'}</span></div><strong>${games[i][0]}</strong><small>${games[i][1]}</small></button>${heart(i)}</article>`).join('')||'<p>Tap a heart to save a game.</p>'
 }
 function findGames(){
@@ -78,7 +78,7 @@ function findGames(){
 }
 function details(i){
  const [name,genre,desc,size]=games[i]
- modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · ${i>=201?'2':'2–4'} players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label ${i>=201&&i<storyStart?'hidden style="display:none"':''}>World number · 1–256<input type="number"  min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><label>How are you playing?<select id="mode">${i===2?'':'<option value="-1">Play with Nova · bot</option>'}<option value="0">Online · invite friends</option><option value="2">Share this screen · 2 players</option>${i>=201?'':'<option value="3">Share this screen · 3 players</option><option value="4">Share this screen · 4 players</option>'}</select></label><button class="primary">▶ Play</button></form>`)
+ modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · ${i>=201?'2':'2–4'} players</b><p>${desc}</p>${introGuide(i)}<form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label ${i>=201&&i<storyStart?'hidden style="display:none"':''}>World number · 1–256<input type="number"  min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><label>How are you playing?<select id="mode">${i===2?'':'<option value="-1">Play with Nova · bot</option>'}<option value="0">Online · invite friends</option><option value="2">Share this screen · 2 players</option>${i>=201?'':'<option value="3">Share this screen · 3 players</option><option value="4">Share this screen · 4 players</option>'}</select></label><button class="primary">▶ Play</button></form>`)
  $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value,Number($('#caseStart')?.value||0),Number($('#mode').value))}
 }
 function roomDialog(c=''){
@@ -119,7 +119,7 @@ async function transmit(type,x){
  let {token,code,rev}=state,s=await request({token,code,rev,type,x,seat:state.id})
  if(run!==epoch||!state)return
  if(s.rev>state.rev){if(type!=='poll')tone(s.phase==='won'?880:440);render(s)}
- else if(type!=='poll'&&type!=='chat')notify('Move unavailable. Check the objective and whose turn it is.')
+ else if(type!=='poll'&&type!=='chat')notify(state.phase==='play'?'Move unavailable. '+nextStep(state):'Waiting for the host.')
  }catch(e){notify(e.message)}
 }
 const colors=['#c3ff61','#6bdfff','#ffbd65','#fa90ee']
@@ -151,6 +151,10 @@ function paintRoom(s){
  if(phase==='lobby'){
  el.innerHTML=`<div class="lobby"><b>PRIVATE ROOM · ${p.length}/${g>=201?2:4} ${g===1?"· CASE "+(l+1):""}</b><h1>${code}</h1><p>Share this code with your crew. Each player needs a separate browser or device. Starting locks the party.</p>${p.length>1?next('start','Start game'):g!==2?next('addBot','Add Nova and start'):'Waiting for another player…'}</div>`;return
  }
+ if(phase==='failed'){
+  el.innerHTML=`<div class="lobby"><b>${s.run?'MISSION '+(s.run.step+1):'STAGE '+(l+1)+' / '+s.total}</b><h2>Round failed</h2><p>${esc(s.note)}</p><div class="roundGuide">${esc(instructions(g)[0])}</div>${next('restart','Retry this round')} <button class="outline" onclick="home()">Leave game</button></div>`
+  return
+ }
  if(phase==='end'){
  if(g>=201){el.innerHTML='<div class="lobby"><h2>Series complete</h2><p>'+winners(s)+'</p><button class="primary" onclick="home()">Back to arcade</button></div>';return}
  if(g===1&&l===8){el.innerHTML=`<div class="lobby"><h2>New files arrived</h2><p>Four more investigations are available.</p>${next('continue','Open case nine')}</div>`;return}
@@ -160,7 +164,7 @@ function paintRoom(s){
   el.innerHTML=`<div class="lobby"><b>${serials[s.run.story][0]}</b><h2>Mission ${s.run.step+1} of 4 complete</h2><p>Chapter ${s.run.chapter+1} · ${serials[s.run.story][4][s.run.chapter][0]}</p><p>${s.run.step===3?aftershocks[s.run.story][s.run.chapter][s.run.plan[1]]:missionNames[g]+' · '+serials[s.run.story][4][s.run.chapter][2+s.run.plan[s.run.step<2?0:1]]}</p>${next('next','Continue')}</div>`;return
  }
  if(phase==='won'){
- el.innerHTML=`<div class="lobby"><h2>${['Gate restored','Case solved','You guessed it','Station online','Vault reached'][g]??(s.points?'Match finished':'Stage cleared')}</h2><p>${esc(s.note)} · ${l+1} / ${s.total}</p>${next('next',l+1===s.total?'Finish':'Continue')}</div>`;return
+ el.innerHTML=`<div class="lobby"><h2>${['Gate restored','Case solved','You guessed it','Station online','Vault reached'][g]??(s.points?'Match finished':'Stage cleared')}</h2><p>${s.note?esc(s.note)+' · ':''}${l+1} / ${s.total} complete</p>${next('next',l+1===s.total?'Finish':'Start '+(g===1?'case ':g===2?'round ':'stage ')+(l+2))}</div>`;return
  }
  if(g>=5)el.style=coverStyle(g)+";background-color:#12171df0;background-blend-mode:multiply";else el.style.backgroundImage='linear-gradient(#090c12cf,#090c12eb),url(/'+g+'.webp)'
  const head=`<b>${['Crossing','Case','Round','Grid','Floor'][g]??(s.points?'Match':'Stage')} ${l+1} / ${s.total} · World ${s.seed}</b>`
@@ -180,12 +184,12 @@ function paintRoom(s){
  if(!artist)$('#guess').onsubmit=e=>{e.preventDefault();send('guess',$('#guess input').value);$('#guess').reset()}
  paper(artist)
  }
- $('#guesses').textContent='Hint · '+b.hint+'    '+b.guesses.join(' · ')
+ $('#guesses').textContent=(12-b.attempts)+' guesses left · '+b.hint+'    '+b.guesses.join(' · ')
  redraw()
  }else if(g===3){
  el.innerHTML=head+`<h2>Restore the grid</h2><p>Connect every wire to the top left power source. Tap tiles with your colour dot to rotate clockwise. ${b.lit.length} / ${w*w} powered.</p>`+grid(b.tiles.map((v,i)=>`<button ${i%p.length!==id?'disabled':''} style="--c:${colors[i%p.length]}" class="tile ${b.lit.includes(i)?'lit':''}" onclick="send('rotate',${i})"><svg viewBox="0 0 40 40"><path stroke="currentColor" stroke-width="4" d="${['V0','H40','V40','H0'].map((d,k)=>v&(1<<k)?'M20 20'+d:'').join(' ')}"/><circle cx="20" cy="20" r="5" fill="currentColor"/></svg></button>`))
  }else{
- el.innerHTML=head+`<h2>${b.turn===id?'Your move':'Player '+(b.turn+1)+' moves'} · ${b.lives} lives</h2><p>Move the helmet one square horizontally or vertically toward the chest. Numbers count alarms in the surrounding 3×3 area, including the square itself. Share hidden readings. ${s.note}</p><button class="outline" onclick="flag=!flag;this.textContent=flag?'Mode · Mark':'Mode · Move'">Mode · ${flag?'Mark':'Move'}</button>`+grid(b.scans.map((v,i)=>`<button class="${b.revealed.includes(i)?'lit':''}" onclick="send(flag?'mark':'step',${i})">${i===b.pos?'◆':i===w*w-1?'◎':b.mark.includes(i)?'⚑':v??'?'}</button>`))
+ el.innerHTML=head+`<h2>${b.turn===id?'Your move':'Player '+(b.turn+1)+' moves'} · ${b.lives} lives</h2><p>Move the helmet one square horizontally or vertically toward the chest. Numbers count alarms in the surrounding 3×3 area, including the square itself. Share hidden readings. ${s.note}</p><button class="outline" onclick="flag=!flag;this.textContent=flag?'Mode · Mark':'Mode · Move'">Mode · ${flag?'Mark':'Move'}</button>`+grid(b.scans.map((v,i)=>`<button class="${b.revealed.includes(i)?'lit':''}" onclick="${b.turn===id&&Math.abs(i%w-b.pos%w)+Math.abs(Math.floor(i/w)-Math.floor(b.pos/w))===1?`send(flag?'mark':'step',${i})`:`flag?send('mark',${i}):notify('${b.turn===id?'Choose a square next to the helmet.':'Wait for your turn to move.'}')`}" >${i===b.pos?'◆':i===w*w-1?'◎':b.mark.includes(i)?'⚑':v??'?'}</button>`))
  }
 }
 async function invite(){

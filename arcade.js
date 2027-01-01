@@ -38,7 +38,7 @@ function land(b,i){
  }
  return [d===1&&(odd?!y:!x),x*y===2,!!x&&x===y&&m===1,odd?x*y===1:d===1,axis&&m===tiles[j],axis&&m<=2,false,m===1&&(path.length===1||tiles[i]!==tiles[j])][k]
 }
-function pilot(b,i){
+export function pilot(b,i){
  const {w,k,rocks}=b
  function go(pos,dir,count=1){
   for(let h=0;h<count;h++){
@@ -295,6 +295,8 @@ export function arcadeView(s,id){
  if(f===7)b.value=total(b)
  if(f===8)b.legal=seq(w*w).filter(i=>garden(b,i))
  if(f===9)b.lit=covered(b)
+ if(f===0)b.finish={name:finales[b.k][0],rule:finales[b.k][1],available:finale(b)}
+ if(s.phase==='play'&&b.turn===id)b.preview=preview(b)
  if(b.tip===true&&secret.answer)b.tip=secret.answer[path.length-(f===2?1:0)]
  return b
 }
@@ -305,6 +307,9 @@ export function arcadeAction(s,id,a,setup){
   s.moves++;return true
  }
  if(id!==b.turn||b.study)return false
+ if(a.type==='finish'&&f===0&&finale(b)){
+  s.note=finales[k][0]+' activated.';s.phase='won';s.moves++;return true
+ }
  if(a.type==='restart'&&f!==11){
   const moves=s.moves
   setup(s);s.moves=moves+1;return true
@@ -335,7 +340,7 @@ export function arcadeAction(s,id,a,setup){
    won=s.players.every((_,j)=>s.votes[j]===i)
    if(won&&secret.answer[0]!==i){
     s.votes={};b.misses++;s.note='That lead went cold. Compare both files again.';won=false
-   }else s.note=''
+   }else s.note=!won&&Object.keys(s.votes).length===n?'Votes differ. Compare both files and vote again.':''
   }else{
    path.push(i)
    if(path.length===b.limit){
@@ -370,8 +375,59 @@ export function arcadeAction(s,id,a,setup){
   if(path.length>500)path.splice(0,100)
  }
  if(![4,5,10,11].includes(f))s.note=''
- if(!won&&((f===2&&!seq(w*w).some(j=>land(b,j)))||(f===8&&!seq(w*w).some(j=>garden(b,j)))||([7,9].includes(f)&&path.length===b.limit)))s.note='No moves left. Restart this stage to try another approach.'
+ if(!won&&((f===2&&!seq(w*w).some(j=>land(b,j)))||(f===8&&!seq(w*w).some(j=>garden(b,j)))||([7,9].includes(f)&&path.length===b.limit))){
+  b.lost=true
+  s.note=({2:'The trail has no legal landing. Leave a route to each flag.',7:'All slots are filled but the total missed the target.',8:'There is no legal space for the remaining pieces.',9:'The last piece left some squares uncovered.'})[f]
+ }
  b.turn=(b.turn+1)%n;delete b.tip;s.moves++
  if(won)s.phase='won'
  return true
+}
+
+// Optional alternate finishes. The generated all-dark route always stays valid.
+export const finales=[
+ ['Last train','Leave all lights on one horizontal line.'],
+ ['Drain shaft','Concentrate the remaining lights in one column.'],
+ ['Binary star','Leave exactly two lights on the same diagonal.'],
+ ['Close the book','Confine the lights to the upper-left four squares.'],
+ ['Last carriage','Leave just the four corners lit.'],
+ ['Harmonic','Leave a mirror image across the vertical centre.'],
+ ['Ember','Keep only the central tile or central four tiles lit.'],
+ ['Fork','Leave exactly two lights a knight’s jump apart.']
+]
+function finale(b){
+ const {k,w,tiles}=b
+ const lit=tiles.flatMap((on,i)=>on?[i]:[])
+ if(!lit.length)return false
+ const [x,y]=delta(lit[0],lit[1]??lit[0],w)
+ switch(k){
+  case 0:return lit.every(i=>Math.floor(i/w)===Math.floor(lit[0]/w))
+  case 1:return lit.every(i=>i%w===lit[0]%w)
+  case 2:return lit.length===2&&x===y
+  case 3:return lit.every(i=>i%w<2&&i<w*2)
+  case 4:return lit.length===4&&[0,w-1,w*(w-1),w*w-1].every(i=>tiles[i])
+  case 5:return lit.every(i=>tiles[i+w-1-2*(i%w)])
+  case 6:return lit.every(i=>Math.max(Math.abs(i%w-(w-1)/2),Math.abs(Math.floor(i/w)-(w-1)/2))<=.5)
+  case 7:return lit.length===2&&x*y===2
+ }
+}
+function preview(b){
+ const {f,k,w}=b
+ if(f===0)return seq(w*w).map(i=>seq(w*w).filter(j=>switchSet(i,j,w,k)))
+ if(f===1)return seq(w*w).map(i=>{
+  const a=b.tiles.slice();permute(a,i,w,k)
+  return a.flatMap((v,j)=>v!==b.tiles[j]?[j]:[])
+ })
+ if(f===3)return b.options.map((_,i)=>pilot(b,i))
+ if(f===6)return b.options.map((_,i)=>brew(b.value,k,i))
+ if(f===7)return b.options.map((_,i)=>total({...b,path:[...b.path,i]}))
+ if(f===9)return seq(w*w).map(i=>seq(w*w).filter(j=>covers(b,i,j)))
+ if(f===11){
+  const prior=b.scores[b.turn]
+  return b.owners.map((who,i)=>{
+   if(who!==-1)return null
+   const owners=b.owners.slice();owners[i]=b.turn
+   return score({...b,owners},b.turn)-prior
+  })
+ }
 }

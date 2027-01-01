@@ -56,6 +56,10 @@ createServer(async(req,res)=>{
    if(!/^[A-F0-9]{8}$/.test(code))return fail('Enter the eight-character room code.')
    s=rooms.get(code)||JSON.parse(get.get(code)?.state||'null')
    if(!s)return fail('Room not found or expired.')
+   // Rooms saved by earlier builds could remain in play with a disabled board.
+   if(s.phase==='play'&&s.board?.lost){
+    s.phase='failed';s.note='No moves remain. Retry this stage with the same team.';dirty=true
+   }
   }
   let id=s.players.findIndex(p=>p.token===token)
   if(type==="pose"){

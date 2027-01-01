@@ -11,7 +11,7 @@ test('Catalog and every expansion board expose playable controls',()=>{
   document:{querySelector:q=>nodes[q]??={classList:{toggle(){}},close(){},showModal(){},insertAdjacentHTML(){}}},
   history:{replaceState(){}},location:{search:''},localStorage:{getItem(){}},URLSearchParams,clearTimeout
  })
- for(const file of ['worlds','journeys','catalog','boards','tables','serials','salon','play','app'])runInContext(readFileSync('public/'+file+'.js','utf8'),context)
+ for(const file of ['worlds','journeys','catalog','boards','tables','serials','salon','play','guide','app'])runInContext(readFileSync('public/'+file+'.js','utf8'),context)
  assert.equal(nodes['.grid'].innerHTML.match(/<article>/g).length,228)
  for(let game=5;game<201;game++){
   if(game>=101)assert(existsSync('public/atlas'+Math.floor((game-101)/25)+'.webp'))
