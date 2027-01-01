@@ -52,7 +52,26 @@ createServer(async(req,res)=>{
   if(id<0){
    if(!['create','join'].includes(type)||s.phase!=='lobby'||s.players.length>=4)return fail('Room locked. Reconnect with the original browser.')
    token=randomBytes(24).toString('hex');id=s.players.push({token,name})-1;dirty=true
+   if(type==='create'&&[2,3,4].includes(a.local)){
+    s.local=true;s.seat=0
+    while(s.players.length<a.local)s.players.push({name:'Player '+(s.players.length+1),token:randomBytes(24).toString('hex')})
+    act(s,0,{type:'start'})
+   }
+  }else if(s.local){
+   if(type==='pass'&&s.phase==='play'&&Number.isInteger(a.x)&&s.players[a.x]){
+    s.seat=a.x;dirty=true
+   }else if(type!=='poll'&&type!=='join'&&a.seat===s.seat&&a.rev===s.rev){
+    dirty=act(s,s.phase==='play'?s.seat:0,a)
+   }
   }else dirty=act(s,id,a)
+  if(s.local){
+   const b=s.board
+   if(s.phase!=='play')s.seat=0
+   else if(b.study)s.seat=b.ready.includes(s.seat)?s.players.findIndex((_,i)=>!b.ready.includes(i)):s.seat
+   else if(Number.isInteger(b.turn))s.seat=b.turn
+   else if(!s.moves&&type!=='pass'&&type!=='join')s.seat=b.artist??0
+   id=s.seat
+  }
   s.active=Date.now()
   if(dirty){s.rev++;save.run(code,JSON.stringify(s),s.active)}
   rooms.set(code,s)

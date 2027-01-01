@@ -34,7 +34,7 @@ function profileDialog(){
  $('dialog form').onsubmit=e=>{e.preventDefault();localStorage.nick=$('dialog input').value.trim();avatar();dlg.close()}
 }
 function home(l=false){
- state=null;epoch++;clearTimeout(timer);lib=l;dlg.close();history.replaceState(null,'','/')
+ leaveStage();state=null;epoch++;clearTimeout(timer);lib=l;dlg.close();history.replaceState(null,'','/')
  $('#discover').className=l?'':'active';$('#library').className=l?'active':''
  main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':'<section id="hero"></section><div class="bar"><h2>Explore games <small id="count"></small></h2><div id="filters"></div></div><div class="grid"></div>'
  if(l){
@@ -71,8 +71,8 @@ function findGames(){
 }
 function details(i){
  const [name,genre,desc,size]=games[i]
- modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · 2–4 players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label>World number · 1–256<input type="number" min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><small>Changes the generated setup where supported. Invite friends after creating a room.</small><button class="primary">${icon('plus')} Create room</button></form>`)
- $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value,Number($('#caseStart')?.value||0))}
+ modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · 2–4 players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label>World number · 1–256<input type="number" min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><label>How are you playing?<select id="mode"><option value="0">Online · invite friends</option><option value="2">Share this screen · 2 players</option><option value="3">Share this screen · 3 players</option><option value="4">Share this screen · 4 players</option></select></label><button class="primary">▶ Play</button></form>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value,Number($('#caseStart')?.value||0),Number($('#mode').value))}
 }
 function roomDialog(c=''){
  modal(`<h2>Join room</h2><form><label>Display name<input required maxlength="18" value="${esc(user())}"></label><label>Room code<input id="code" required maxlength="8" placeholder="8 characters" value="${esc(c)}"></label><button class="primary">Join room</button></form>`)
@@ -82,15 +82,15 @@ async function request(a){
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)})
  const data=await r.json();if(data.error)throw Error(data.error);return data
 }
-async function connect(code,game,seed,startLevel=0){
- if(dlg.open){localStorage.nick=$('dialog input').value.trim();avatar()}
+async function connect(code,game,seed,startLevel=0,local=0){
+ if(dlg.open&&$('dialog input')){localStorage.nick=$('dialog input').value.trim();avatar()}
  const run=++epoch
  try{
- const s=await request({type:code?'join':'create',name:user(),game,seed,code,startLevel,token:read('rooms')[code]?.token})
+ const s=await request({type:code?'join':'create',name:user(),game,seed,code,startLevel,local,token:read('rooms')[code]?.token})
  if(run!==epoch)return
  dlg.close();save('rooms',{...read('rooms'),[s.code]:{game:s.game,token:s.token}})
  history.replaceState(null,'','/?room='+s.code)
- state=null;render(s);poll(run)
+ state=null;render(s);if(!s.local)poll(run)
  }catch(e){notify(e.message);if(state)poll(run)}
 }
 async function poll(run){
@@ -98,28 +98,42 @@ async function poll(run){
  await send('poll')
  if(epoch===run)timer=setTimeout(()=>poll(run),450)
 }
-async function send(type,x){
+let sending=Promise.resolve()
+function send(type,x){
+ if(type==='poll')return transmit(type,x)
+ const session=epoch,seat=state?.id,level=state?.level
+ sending=sending.then(()=>{if(session===epoch&&state?.id===seat&&state?.level===level)return transmit(type,x)})
+ return sending
+}
+async function transmit(type,x){
  const run=epoch
  if(!state)return
  try{
- let {token,code,rev}=state,s=await request({token,code,rev,type,x})
- if(run===epoch&&s.rev>state.rev)render(s)
+ let {token,code,rev}=state,s=await request({token,code,rev,type,x,seat:state.id})
+ if(run!==epoch||!state)return
+ if(s.rev>state.rev){if(type!=='poll')tone(s.phase==='won'?880:440);render(s)}
+ else if(type!=='poll'&&type!=='chat')notify('Move unavailable. Check the objective and whose turn it is.')
  }catch(e){notify(e.message)}
 }
 const colors=['#c3ff61','#6bdfff','#ffbd65','#fa90ee']
 function render(s){
+ const before=state
+ paintRoom(s)
+ present(s,before)
+}
+function paintRoom(s){
  const fresh=!state,old=state
  state=s
  const {id,game:g,players:p,phase,board:b,level:l,code}=s
  if(fresh){
- main.innerHTML=`<div class="bar"><h2>${games[g][0]}</h2><button class="outline" onclick="invite()">Copy invite · ${code}</button></div><div class="room"><section id="stage"></section><aside><b>Party</b><div id="party"></div><b>Room chat</b><div id="messages"></div><form id="chat"><input aria-label="Message" maxlength="220" placeholder="Send a message…" required><button class="primary">Send</button></form></aside></div>`
+ main.innerHTML=`${toolbar(s)}<div class="room"><section id="stage"></section><aside><b>Party</b><div id="party"></div><b>Room chat</b><div id="messages"></div><form id="chat"><input aria-label="Message" maxlength="220" placeholder="Send a message…" required><button class="primary">Send</button></form></aside></div>`
  $('#chat').onsubmit=e=>{e.preventDefault();send('chat',$('#chat input').value);$('#chat').reset()}
  }
  $('#party').innerHTML=p.map((v,i)=>`<p style="color:${colors[i]}">${i+1} · ${esc(v)} ${i===id?'(you)':''} ${i===0?'♛':''} ${b.found?.[i]||b.unlocked?.[i]?'✓':''}</p>`).join('')
  let m=$('#messages')
  m.innerHTML=s.chat.map(([i,v])=>`<p><strong style="color:${colors[i]}">${esc(p[i])}</strong> ${esc(v)}</p>`).join('')
  m.scrollTop=m.scrollHeight
- if(!fresh&&old.phase===phase&&old.level===l&&old.moves===s.moves&&phase==='play')return
+ if(!fresh&&old.id===id&&old.phase===phase&&old.level===l&&old.moves===s.moves&&phase==='play')return
  let el=$('#stage')
  el.style=g<5?art(g).replace('90deg','0deg'):coverStyle(g)
  const next=(type,label)=>id===0?`<button class="primary" onclick="send('${type}')">${label} ${icon('right')}</button>`:'Waiting for the host…'
@@ -139,20 +153,14 @@ function render(s){
  if(g>=101)return journey(el,s,head)
  if(g>=5)return drawArcade(el,s,head)
  if(g===0){
- el.innerHTML=head+`<h2>${b.story[0]}</h2><p>${b.story[1]}</p><p>Collect your matching flame. ${b.open?'':'Stand on both plates ▣ together. '}Everyone must reach ◎. Use arrows or WASD.</p>
+ el.innerHTML=head+`<h2>${b.story[0]}</h2><p>${b.story[1]}</p><p>Collect your matching flame. ${b.open?'':'Stand on both plates ▣ together. '}Everyone must reach ◎. Tap a path to walk, or use WASD.</p>
  <canvas id="maze" width="860" height="720"></canvas><div class="actions pad">${[-1,-w,w,1].map((d,i)=>`<button onclick="send('move',${d})">${'↖↗↙↘'[i]}</button>`).join('')}</div>`
  drawMaze(b,id,l)
  }else if(g===1){
- const symbols='♠♥♦♣★☀☂☾♫⚑',other=(id+1)%p.length
- el.innerHTML=head+`<div class="scene ${l>=8?'casefile':''}" style="${l>=8?sheet(4,l-7):art([5,6,6,7,7,5,8,8][l])}"><h2>${b.story[0]}</h2><p>${b.story[1]}</p></div>
- <p>Your key for player ${other+1} · Read the digits under their symbols to them.</p>
- <div class="key">${b.key.map((v,i)=>`<span>${symbols[i]}<br>${v}</span>`).join('')}</div>`+
- (b.unlocked[id]?`<p class="clue">Private file · ${b.clues.join(' ')}</p>`:`<p>Ask player ${(id+p.length-1)%p.length+1} to decode your lock <strong>${b.code.map(i=>symbols[i]).join(' ')}</strong></p><form id="decode"><input required inputmode="numeric" placeholder="Digits in order"><button class="primary">Unlock</button></form>`)+
- exhibitPanel(b,id)+`<p>${b.story[2]} ${b.unlocked.every(Boolean)?'Agree on one suspect.':'Unlock all files to vote.'} ${esc(s.note)}</p><div class="suspects">${b.people.map(([name,...facts])=>`<button ${b.unlocked.every(Boolean)?'':'disabled'} onclick="send('vote','${name}')">${name} ${Object.values(s.votes).filter(x=>x===name).length||''}<small>${facts.join(' · ')}</small></button>`).join('')}</div>`
- if($('#decode'))$('#decode').onsubmit=async e=>{e.preventDefault();await send('decode',$('#decode input').value);if(!state?.board.unlocked?.[id])notify('Check the digits with your partner.')}
+ investigateScene(el,s)
  }else if(g===2){
  const artist=b.artist===id
- if(fresh||old.phase!==phase||old.level!==l){
+ if(fresh||old.id!==id||old.phase!==phase||old.level!==l){
  el.innerHTML=head+`<h2>${artist?'Draw '+b.word:'Guess player '+(b.artist+1)+'’s scene'}</h2><p>${artist?'Draw without letters. Release each stroke to share it.':'Word lengths · '+b.guessLengths.join(' / ')}</p><canvas id="paper" width="1000" height="600"></canvas>`+(artist?`<div class="actions">${paints.map((v,i)=>`<button aria-label="Ink ${i}" style="background:${v}" class="circle" onclick="ink=${i}"></button>`).join('')}<button onclick="send('undo')">Undo</button></div>`:'<form id="guess"><input placeholder="Your guess" required><button class="primary">Guess</button></form>')+'<p id="guesses"></p>'
  if(!artist)$('#guess').onsubmit=e=>{e.preventDefault();send('guess',$('#guess input').value);$('#guess').reset()}
  paper(artist)
@@ -162,29 +170,47 @@ function render(s){
  }else if(g===3){
  el.innerHTML=head+`<h2>Restore the grid</h2><p>Connect every wire to the top left power source. Tap tiles with your colour dot to rotate clockwise. ${b.lit.length} / ${w*w} powered.</p>`+grid(b.tiles.map((v,i)=>`<button ${i%p.length!==id?'disabled':''} style="--c:${colors[i%p.length]}" class="tile ${b.lit.includes(i)?'lit':''}" onclick="send('rotate',${i})"><svg viewBox="0 0 40 40"><path stroke="currentColor" stroke-width="4" d="${['V0','H40','V40','H0'].map((d,k)=>v&(1<<k)?'M20 20'+d:'').join(' ')}"/><circle cx="20" cy="20" r="5" fill="currentColor"/></svg></button>`))
  }else{
- el.innerHTML=head+`<h2>${b.turn===id?'Your move':'Player '+(b.turn+1)+' moves'} · ${b.lives} lives</h2><p>Move ◆ one square horizontally or vertically toward ◎. Numbers count alarms in the surrounding 3×3 area, including the square itself. Share hidden readings. ${s.note}</p><button class="outline" onclick="flag=!flag;this.textContent=flag?'Mode · Mark':'Mode · Move'">Mode · ${flag?'Mark':'Move'}</button>`+grid(b.scans.map((v,i)=>`<button class="${b.revealed.includes(i)?'lit':''}" onclick="send(flag?'mark':'step',${i})">${i===b.pos?'◆':i===w*w-1?'◎':b.mark.includes(i)?'⚑':v??'?'}</button>`))
+ el.innerHTML=head+`<h2>${b.turn===id?'Your move':'Player '+(b.turn+1)+' moves'} · ${b.lives} lives</h2><p>Move the helmet one square horizontally or vertically toward the chest. Numbers count alarms in the surrounding 3×3 area, including the square itself. Share hidden readings. ${s.note}</p><button class="outline" onclick="flag=!flag;this.textContent=flag?'Mode · Mark':'Mode · Move'">Mode · ${flag?'Mark':'Move'}</button>`+grid(b.scans.map((v,i)=>`<button class="${b.revealed.includes(i)?'lit':''}" onclick="send(flag?'mark':'step',${i})">${i===b.pos?'◆':i===w*w-1?'◎':b.mark.includes(i)?'⚑':v??'?'}</button>`))
  }
 }
 async function invite(){
  try{await navigator.clipboard.writeText(location.href);notify('Invite link copied')}catch{modal('<h2>Share invite</h2><input readonly value="'+esc(location.href)+'">');$('dialog input').select()}
 }
 document.onkeydown=e=>{
- if(state?.game!==0||state.phase!=='play'||dlg.open||e.target.tagName==='INPUT')return
+ if(document.querySelector('.handoff')||state?.game!==0||state.phase!=='play'||dlg.open||e.target.tagName==='INPUT')return
  let w=state.board.w,x={ArrowLeft:-1,ArrowRight:1,ArrowUp:-w,ArrowDown:w,a:-1,d:1,w:-w,s:w}[e.key]
  if(x){e.preventDefault();send('move',x)}
 }
 function drawMaze(b,id,l){
  const c=$('#maze').getContext('2d'),w=b.w,t=680/w
- c.translate(430,28)
- c.scale(1.18,.96);c.rotate(Math.PI/4);c.translate(-340/Math.SQRT2,-340/Math.SQRT2)
- c.scale(.705,.705)
  const xy=i=>[i%w*t,Math.floor(i/w)*t]
- for(let layer=6;layer>=0;layer--)b.map.forEach((v,i)=>{
+ // Shared isometric projection for tile corners, actors and pointer hit testing.
+ c.setTransform(.588,.479,-.588,.479,430,28)
+ const hue=(164+l*9)%360
+ for(let layer=24;layer>=0;layer--)b.map.forEach((v,i)=>{
   if(!v)return
   const [x,y]=xy(i)
-  c.fillStyle=layer?'#18222d':`hsl(${154+l*7},21%,${31+i%8}%)`
-  c.fillRect(x+layer,y+layer,t-1,t-1)
+  if(layer){
+   c.fillStyle=`hsl(${hue},25%,${13+(24-layer)*.76+Math.sin(i)*4}%)`
+   c.fillRect(x+layer,y+layer,t-1,t-1)
+   return
+  }
+  const gradient=c.createLinearGradient(x,y,x+t,y+t)
+  gradient.addColorStop(0,`hsl(${hue},32%,${61+i%7}%)`)
+  gradient.addColorStop(1,`hsl(${hue},32%,${24+i%9}%)`)
+  c.fillStyle=gradient;c.fillRect(x,y,t-1,t-1)
+  c.strokeStyle='#142b3299';c.lineWidth=1.3;c.strokeRect(x+2,y+2,t-5,t-5)
+  for(const [d,x1,y1,x2,y2] of [[-1,0,0,0,t],[1,t,0,t,t],[-w,0,0,t,0],[w,0,t,t,t]]){
+   if(b.map[i+d])continue
+   c.strokeStyle='#efce87';c.lineWidth=2.4
+   c.beginPath();c.moveTo(x+x1,y+y1);c.lineTo(x+x2,y+y2);c.stroke()
+  }
+  for(let z=1;z<=22;z++){
+   c.fillStyle=z%2?'#fff2':'#0002'
+   c.fillRect(x+Math.abs(Math.sin(i*73+z))*t,y+Math.abs(Math.cos(i+z*7))*t,t*.046,t*.023)
+  }
  })
+
  const floor=document.createElement('canvas')
  floor.width=860;floor.height=720
  floor.getContext('2d').drawImage(c.canvas,0,0)

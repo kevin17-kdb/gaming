@@ -15,10 +15,10 @@ function drawArcade(el,s,head){
  const active=turn===id&&!b.study
  const turnLabel=b.study?'Study your file':active?'Your turn':'Waiting for P'+(turn+1)+' · '+esc(p[turn])
  const intro=[
- 'Turn every light off. The symbol ✦ marks a light that is on.',
+ 'Turn every light off. Each lantern is a light that is on.',
  'Sort in reading order, starting at 1.',
  'Reach numbered flags in order without revisiting landings. Highlighted squares are legal moves.',
- 'Move red A to the red A ring and blue B to the blue B ring. Rocks block movement.',
+ 'Bring A to the red dock and B to the blue dock. Rocks block movement.',
  'Share files A and B, then vote in turn. Everyone must agree.',
  'Memorise your digits. Once everyone is ready, combine both files from memory and enter one digit per turn.',
  'Match the target. Only the last two digits are kept, so −1 becomes 99.',

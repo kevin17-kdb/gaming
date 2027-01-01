@@ -15,14 +15,14 @@ npm test
 npm start
 ```
 
-Open http://localhost:3000 and choose a game. Set your name and create a room. Invite a second person before starting. For a local test, open the link in a different browser profile or private window. Tabs in one profile share a player identity. On a trusted LAN, open the host computer's LAN address on both devices instead of localhost. For internet access run one Node process behind HTTPS with a persistent writable disk. Static hosting alone cannot run the game server.
+Open http://localhost:3000 and choose a game. Choose **Share this screen** for immediate local play with 2–4 people. In games with simultaneous roles use the Pass button in the top bar. Turn-based games switch automatically. When a private turn opens, hand the device to the indicated player before revealing their view. Local seats share a trusted device and cannot join remotely. For separate screens, select **Online**, create a room and invite a second person before starting. For a local test, open the link in a different browser profile or private window. Tabs in one profile share a player identity. On a trusted LAN, open the host computer's LAN address on both devices instead of localhost. For internet access run one Node process behind HTTPS with a persistent writable disk. Static hosting alone cannot run the game server.
 
 ## Original five games
 
 | Game | Campaign | How to play |
 | --- | --- | --- |
-| Beyond the Veil | 12 chapters, 96 maze crossings | Move with WASD, arrows or touch. Your hood has a white arrow. Collect your matching crystal, occupy both gold plates together when present, then gather at the portal. |
-| Room 309 | 32 linked cases | Read the symbol key for the next player. Ask the previous player for your digits. Share evidence through chat and vote unanimously. |
+| Beyond the Veil | 12 chapters, 96 maze crossings | Tap a destination on the path, or move with WASD, arrows or touch. Your hood has a white arrow. Collect your matching crystal, occupy both gold plates together when present, then gather at the portal. |
+| Room 309 | 32 linked cases | Inspect the three scene markers. Open your notebook and compare clues with the other detectives. Share evidence through chat and vote unanimously. |
 | Brush Rush | 12 drawings | Draw the secret scene without writing. Release the stroke to share. Partners guess the key words in any order. Every three misses reveal more letters. |
 | Orbital Drift | 40 grids | Each colour owns different circuits. Tap your tiles to rotate them until the top left powers the whole board. |
 | Silent Pact | 32 heists | Combine private 3×3 alarm counts. Mark risks, then take turns advancing the shared piece. Three alarms reset the floor. |
@@ -81,6 +81,20 @@ Select a starting investigation when creating a room. A host returning to an old
 | 21–26 | A Museum of Rain and the stolen originals |
 | 27–32 | Platform Minus One and the ledger conspiracy |
 
-For cases 9–32, exchange symbol keys, compare private records and combine the seal with the ink. Each investigator selects an exhibit, then everyone votes on the suspect. The two files identify one suspect and one exhibit for every numbered world. In a four-player room, seats 1 and 3 share one file and seats 2 and 4 share the other.
+For cases 9–32, search the scene, compare private records and combine the seal with the ink. Each investigator selects an exhibit, then everyone votes on the suspect. The two files identify one suspect and one exhibit for every numbered world. In a four-player room, seats 1 and 3 share one file and seats 2 and 4 share the other.
 
 The server needs a persistent SQLite database to resume previous saves. Restart the Node process after updating files. The server preloads browser assets at startup.
+
+## In-game screenshots
+
+These captures show live play in a desktop WebKit window. The game scenes use illustrated backdrops, interactive sprites, Canvas and DOM controls. Related titles share environments and board mechanics.
+
+| Search the suite | Identify the suspect |
+| --- | --- |
+| ![Room 309 search](previews/suite.webp) | ![Room 309 suspects](previews/lineup.webp) |
+| **Beyond the Veil** | **Balloon Ballet** |
+| ![Maze](previews/maze.webp) | ![Twin pilots](previews/balloons.webp) |
+| **Loop City** | **Orbital Drift** |
+| ![Clocks](previews/clock.webp) | ![Grid](previews/grid.webp) |
+
+Open Party for chat, or press C. The screen-sharing mode is for trusted players. Private turns have a handoff screen, and the browser holds the room credential for the whole group. Separate devices should use Online mode for individual access.

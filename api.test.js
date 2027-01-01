@@ -18,6 +18,55 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
  async function stop(){child.kill();await once(child,'exit')}
  try{
   await boot()
+  for(const game of [0,1,2,3,4,5,45,101,126,181,200]){
+   const session=await post({type:'create',game,seed:23,local:2})
+   assert.equal(session.phase,'play')
+   assert.equal(session.players.length,2)
+   const {code,token}=session
+   assert((await post({type:'join',code})).error)
+   let s=session
+   async function play(type,x){
+    s=await post({code,token,seat:s.id,rev:s.rev,type,x})
+    assert(!s.error)
+   }
+   if(game<=3){
+    await play('pass',1);assert.equal(s.id,1)
+    await play('pass',0);assert.equal(s.id,0)
+   }
+   if(game===1){
+    for(let i=0;i<3;i++)await play('inspect',i)
+    assert(s.board.unlocked[0])
+    await play('pass',1)
+    assert(!s.board.findings.length)
+    for(let i=0;i<3;i++)await play('inspect',i)
+    assert(s.board.unlocked.every(Boolean))
+   }
+   if(game===0){
+    const {map,w,pos}=s.board
+    const step=[1,w].find(d=>map[pos[0]+d])
+    await play('walk',[step])
+    assert.equal(s.board.pos[0],pos[0]+step)
+   }
+   if(game===2){
+    const word=s.board.word
+    await play('line',[2,2,3,4,5])
+    await play('pass',1)
+    assert(!s.board.word)
+    await play('guess',word)
+    assert.equal(s.phase,'won')
+   }
+   if(game===3){
+    await play('rotate',0);await play('pass',1);await play('rotate',1)
+    assert.equal(s.moves,2)
+   }
+   if(game===45){
+    await play('ready');assert.equal(s.id,1)
+    await play('ready');assert(!s.board.study)
+   }
+   if([5,126,181,200].includes(game)){
+    await play('pick',0);assert.equal(s.id,1)
+   }
+  }
   for(const file of ['/', '/app.js','/style.css','/0.webp'])assert((await fetch(url+file)).ok)
   assert.equal((await fetch(url+'/rooms.sqlite')).status,404)
   for(const game of [0,1,2,3,4,5,13,21,29,37,45,53,61,69,77,85,100,...Array.from({length:20},(_,i)=>101+i*5),200]){

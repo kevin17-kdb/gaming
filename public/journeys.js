@@ -20,7 +20,7 @@ function journey(el,s,head){
  'Gold cells are locked. Tap free tiles to switch them on or off until the design matches the rule.',
  'Compare the reports and select one suspect together.',
  'Compare sensor readings. Tap the hidden location. Sensors carry numbered labels.',
- 'Move ◆ to remove every red target. Choose a valid jump direction.',
+ 'Move the helmet to defeat every dragon. Choose a valid jump direction.',
  'Share both sets of instructions and select one ingredient per turn, without repeats.',
  'Match the target quantities in all four tanks. Select a source. D feeds A.',
  'Match all four target counts. Population cycles from 9 to 0 and from 0 to 9. D sits before A.',

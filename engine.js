@@ -91,6 +91,8 @@ export function view(s,id){
  if(clues){
   b.story=b.story.slice(0,3)
   b.clues=b.unlocked[id]?clues[id%2]:[]
+  b.discovered=b.searches?.[id]||[]
+  b.findings=b.discovered.map(i=>i===2?b.story[2]:clues[id%2][i])
   b.key=keys[(id+1)%keys.length]
   b.code=codes[id]
  }
@@ -114,6 +116,12 @@ export function act(s,id,a){
  if(g>=101)return worldAction(s,id,a,setup)
  if(g>=5)return arcadeAction(s,id,a,setup)
  const win=()=>{s.phase='won'}
+ if(g===0&&a.type==="walk"&&Array.isArray(x)&&x.length&&x.length<=w*w){
+  let pos=b.pos[id]
+  if(!x.every(d=>[1,-1,w,-w].includes(d)&&b.map[pos+=d]))return false
+  for(const d of x){act(s,id,{type:"move",x:d});if(s.phase==="won")break}
+  return true
+ }
  if(g===0&&a.type==='move'&&[1,-1,w,-w].includes(x)){
   const j=b.pos[id]+x
   if(!b.map[j])return false
@@ -121,6 +129,11 @@ export function act(s,id,a){
   if(j===b.lights[id])b.found[id]=true
   if(b.switches.every(p=>b.pos.includes(p)))b.open=true
   if(b.open&&b.found.every(Boolean)&&b.pos.every(p=>p===b.exit))win()
+ }else if(g===1&&a.type==='inspect'&&[0,1,2].includes(x)){
+  b.searches??=s.players.map(()=>[])
+  if(b.searches[id].includes(x))return false
+  b.searches[id].push(x)
+  if(b.searches[id].length===3)b.unlocked[id]=true
  }else if(g===1&&a.type==='decode'){
   if(x!==b.codes[id].map(i=>b.keys[id][i]).join(''))return false
   b.unlocked[id]=true
