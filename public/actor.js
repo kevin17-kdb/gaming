@@ -1,89 +1,103 @@
-import {hoop,spire,group,box,ball,limb,stone,cyl,shadow,clamp,damp,batch} from './geometry.js'
-const dark='#101624',cloth='#253149',belt='#5c3b31',trim='#d49d57',white='#dce1df'
-export function runner(scene,color,theme='rail'){
- const detective=theme==='suite'
- const root=group(scene),shade=shadow(root,1.28),body=group(root,0,.92),chest=group(body),head=group(chest,0,.68)
- const coat=({suite:'#785238',orbit:'#eee2c9',grove:'#4d7960',citadel:'#70405d',fair:'#b53846',winter:'#cb542b',foundry:'#ad6326',port:'#386e95',atelier:'#bb863d',clock:'#805537'})[theme]||'#254457',boot='#181d28',gear=group(chest)
- // Model faces down local negative Z. Body, knees, feet and elbows pivot independently.
- ball(gear,dark,0,.03,0,.42,.27,.32)
- limb(gear,coat,0,.32,0,.48,.69,.34)
- ball(gear,coat,0,.49,0,.58,.27,.36)
- cyl(gear,belt,0,.11,0,.49,.095,.38)
- box(gear,trim,0,.11,-.199,.115,.069,.028)
+import {surface} from './surfaces.js'
+const textiles=new Map()
+import {T,group,box,ball,cyl,shadow,clamp,damp,batch,material,seedRandom} from './geometry.js'
+import {coords,faces} from './portrait.js'
+
+// Profile rings, expressed in metres from the moving joint.
+function rings(parent,col,rows){
+ const pos=[],idx=[],uv=[],n=18
+ rows.forEach(([y,w,d,z=0],i)=>{
+  for(let j=0;j<=n;j++){
+   const angle=j*Math.PI*2/n
+   pos.push(w*Math.cos(angle),y,z+d*Math.sin(angle))
+   uv.push(j/n,y*2)
+   if(!i||j===n)continue
+   const a=(i-1)*(n+1)+j,b=a+1
+   idx.push(a,a+n+1,b,b,a+n+1,b+n+1)
+  }
+ })
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ if(!textiles.has(col)){
+  const m=surface('fabric').clone();m.color.set(col);textiles.set(col,m)
+ }
+ const o=new T.Mesh(geo,textiles.get(col));o.castShadow=o.receiveShadow=true
+ o.userData.temporary=true;parent.add(o);return o
+}
+const portraits=[]
+function portrait(parent,i,skin,hair){
+ if(!portraits[i]){
+  const geo=new T.BufferGeometry(),p=[],colors=[]
+  for(let j=0;j<coords.length;j+=3){
+   const x=coords[j]/10000,y=coords[j+1]/10000,z=coords[j+2]/10000
+   p.push(-x*.111,(y-6.74)*.11,(.56-z)*.108)
+   const lip=y>6.40&&y<6.57&&z>1.49&&Math.abs(x)<.29
+   const brow=y>7.38&&y<7.46&&Math.abs(x)>.12&&Math.abs(x)<.57&&z>1.29
+   const beard=i%2===0&&y<6.69&&z>1.07
+   const c=new T.Color(lip?'#9d5950':brow?hair:skin)
+   if(beard)c.lerp(new T.Color(hair),.49)
+   colors.push(c.r,c.g,c.b)
+  }
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(faces);geo.computeVertexNormals()
+  portraits[i]=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide}))
+ }
+ const mesh=portraits[i].clone();mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
+ for(const side of [-1,1]){
+  ball(parent,'#ebd8bf',side*.035,.055,-.081,.027,.021,.028)
+  ball(parent,'#332620',side*.035,.055,-.096,.012,.011,.005)
+ }
+ const rnd=seedRandom(118+i)
+ ball(parent,hair,0,.144,.019,.185,.143,.212)
+ ball(parent,hair,0,.102,.066,.179,.18,.13)
+ if(i%2)ball(parent,hair,0,.147,.14,.135,.131,.128)
+ for(let j=0;j<85;j++){
+  const a=j*2.4,r=Math.sqrt(rnd()),x=Math.cos(a)*.076*r,z=.015+Math.sin(a)*.081*r
+  const strand=ball(parent,j%5?hair:i%2?'#673e27':'#332826',x,.203-.04*r*r,z,.031,.032+rnd()*.018,.084)
+  strand.rotation.set(.33*Math.sin(a),.47,.28)
+ }
+ for(const side of [-1,1])ball(parent,hair,side*.075,.103,-.013,.029,.101,.078)
+}
+export function runner(scene,color,theme='rail',i=0){
+ const root=group(scene),shade=shadow(root,1.28),body=group(root,0,.92),chest=group(body),head=group(chest,0,.674,-.036)
+ const skin=['#b87957','#d4a17c','#82513b','#c28965'][i],hair=['#191516','#472917','#21171a','#251917'][i]
+ const cloth=i%2?'#25303b':'#232835',leather='#392922',boot='#201e20',trim='#bd9865'
+ const coat=i%2?'#7c3941':({suite:'#83573a',orbit:'#b9bfc4',grove:'#395948',citadel:'#543948',fair:'#404961',winter:'#aa502d',foundry:'#916338',port:'#3a566d',atelier:'#945930',clock:'#72503b'})[theme]||'#284453'
+ const gear=group(chest)
+ rings(gear,coat,[[-.068,.21,.168],[-.043,.212,.166],[.025,.207,.159],[.094,.184,.141],[.12,.194,.143],[.155,.181,.143],[.18,.185,.14],[.265,.174,.138],[.369,.207,.145,-.006],[.431,.219,.145,-.009],[.49,.21,.12],[.54,.17,.099],[.575,.088,.094],[.576,.002,.002]])
+ rings(gear,skin,[[.51,.079,.077],[.592,.063,.065],[.666,.06,.073,-.02],[.713,.054,.069,-.016]])
+ rings(gear,coat,[[.5,.126,.11],[.579,.103,.101],[.608,.098,.097],[.609,.069,.069]])
+ box(gear,leather,0,.267,-.149,.012,.45,.011)
+ for(let n=0;n<5;n++)ball(gear,trim,.016,.102+.083*n,-.153,.012)
  for(const sign of [-1,1]){
-  box(gear,dark,sign*.165,.355,-.148,.056,.45,.048).rotation.z=-sign*.16
-  box(gear,belt,sign*.234,.12,.025,.102,.151,.18)
-  box(gear,trim,sign*.27,.14,.025,.038,.022,.15)
+  box(gear,leather,sign*.125,.184,-.106,.103,.012,.021).rotation.z=.45*sign
+  box(gear,leather,sign*.115,.39,-.128,.104,.009,.016)
  }
- // Canvas dispatch pack with two leather straps and a luminous identity strip.
- box(gear,'#172130',0,.35,.193,.38,.46,.19)
- box(gear,cloth,0,.39,.289,.33,.32,.055)
- box(gear,belt,0,.22,.297,.31,.13,.05)
- for(const s of [-1,1])box(gear,'#ba8351',s*.124,.35,.318,.034,.39,.021)
- box(gear,'!'+color,0,.43,.327,.167,.036,.014)
- box(gear,'#bb895c',0,.34,.327,.1,.075,.016)
- cyl(gear,color,0,.595,0,.445,.122,.384)
- const scarf=group(chest,.153,.55,.205)
- box(scarf,color,0,-.24,.085,.087,.54,.025).rotation.x=-.31
- limb(head,dark,0,.105,-.012,.335,.414,.36)
- ball(head,'#161c29',0,.09,-.145,.314,.179,.13)
- box(head,'!'+color,0,.11,-.206,.228,.036,.021)
- if(detective){
-  cyl(head,'#291f20',0,.227,0,.61,.038,.54)
-  cyl(head,'#35272a',0,.316,0,.388,.185,.363)
-  cyl(head,belt,0,.268,0,.399,.058,.379)
- }else if(theme==='orbit'){
-  ball(head,coat,0,.132,.04,.53,.53,.48)
-  ball(head,'#2a263d',0,.125,-.147,.455,.333,.27)
-  hoop(head,'!'+color,0,.122,-.196,.194,.017).scale.y=.74
-  for(const sign of [-1,1]){
-   cyl(gear,white,sign*.155,.362,.277,.138,.45)
-   cyl(gear,'#dd7935',sign*.155,.39,.277,.14,.092)
-   cyl(head,dark,sign*.252,.132,0,.158,.052).rotation.z=Math.PI/2
-  }
-  box(gear,white,0,.38,.33,.23,.38,.086)
-  box(gear,'!'+color,0,.421,.382,.15,.078,.014)
- }else if(theme==='grove'||theme==='port'){
-  spire(head,theme==='grove'?'#d69d55':'#bd8e61',0,.302,0,.825,.27)
-  cyl(head,'#65372b',0,.179,0,.831,.028)
-  cyl(head,color,0,.25,0,.606,.028)
-  for(let j=0;j<3;j++)cyl(gear,'#886744',-.175+j*.06,.46,.313,.031,.7).rotation.z=.34
- }else if(theme==='winter'||theme==='fair'||theme==='atelier'){
-  ball(head,coat,0,.22,.02,.447,.36,.443)
-  cyl(head,white,0,.211,0,.459,.096)
-  ball(head,theme==='atelier'?dark:color,0,.411,.02,.111)
-  for(const sign of [-1,1])ball(head,white,sign*.187,.074,0,.125,.174,.19)
- }else if(theme==='citadel'||theme==='clock'){
-  ball(head,'#718293',0,.183,.04,.444,.436,.412)
-  box(head,trim,0,.22,-.16,.41,.057,.113)
-  for(let j=0;j<8;j++)ball(head,'#af2937',0,.41-j*j*.003,j*.042-.076,.074,.158,.13)
-  for(const sign of [-1,1])ball(gear,'#b9925b',sign*.282,.54,0,.282,.19,.32)
- }else{
-  ball(head,coat,0,.19,.03,.426,.4,.42)
-  box(head,coat,0,.222,-.165,.36,.05,.155).rotation.x=.15
-  for(const s of [-1,1]){
-   ball(head,dark,s*.186,.118,.01,.082,.19,.16)
-   box(head,color,s*.23,.13,0,.01,.082,.042)
-  }
- }
- batch(gear);batch(head)
+ const strap=box(gear,leather,0,.3,.147,.052,.598,.014);strap.rotation.z=-.54
+ box(gear,trim,.079,.428,.156,.061,.057,.012).rotation.z=-.54
+ const pouch=group(gear,-.105,.088,.133);pouch.rotation.z=.08
+ box(pouch,leather,0,0,0,.213,.177,.076)
+ box(pouch,'#67432f',0,.04,.039,.217,.081,.018)
+ box(pouch,trim,0,-.005,.053,.031,.041,.01)
+ box(pouch,color,.072,.044,.052,.045,.012,.008)
+ portrait(head,i,skin,hair)
+ batch(head);batch(gear)
  const joints=[]
  for(const sign of [-1,1]){
-  const hip=group(body,sign*.121,0,0),knee=group(hip,0,-.42),foot=group(knee,0,-.39)
-  limb(hip,cloth,0,-.21,0,.204,.534,.227)
-  box(hip,'#333e50',sign*.082,-.235,.044,.08,.158,.15)
-  limb(knee,dark,0,-.2,0,.158,.47,.178)
-  ball(knee,'#384051',0,-.02,-.067,.17,.201,.102)
-  cyl(knee,belt,0,-.31,0,.185,.089)
-  limb(foot,boot,0,-.012,-.053,.184,.192,.314)
-  box(foot,'#917258',0,-.086,-.049,.19,.05,.326)
-  const shoulder=group(chest,sign*.283,.497,0),elbow=group(shoulder,0,-.31)
-  limb(shoulder,coat,0,-.126,0,.187,.445,.201)
-  cyl(shoulder,color,0,-.158,0,.198,.051)
-  limb(elbow,dark,0,-.135,0,.149,.387,.166)
-  cyl(elbow,sign===1?trim:color,0,-.216,0,.17,.042)
-  ball(elbow,belt,0,-.323,-.013,.151,.203,.156)
-  joints.push({hip,knee,foot,shoulder,elbow,sign})
+  const hip=group(body,sign*.094,0,0),knee=group(hip,0,-.42),foot=group(knee,0,-.39)
+  rings(hip,cloth,[[-.47,.04,.045],[-.429,.072,.081],[-.385,.071,.081],[-.36,.079,.083],[-.32,.077,.082],[-.18,.091,.11],[-.08,.098,.118],[.005,.099,.126],[.071,.09,.102]])
+  rings(knee,cloth,[[-.365,.06,.064],[-.336,.076,.076],[-.31,.065,.07],[-.279,.071,.08],[-.16,.078,.09,.012],[-.053,.071,.074],[0,.074,.083],[.046,.062,.066]])
+  rings(foot,boot,[[-.098,.067,.142,-.051],[-.068,.07,.145,-.052],[-.043,.067,.135,-.052],[0,.063,.102,-.023],[.052,.066,.067],[.093,.072,.071],[.099,.002,.002]])
+  rings(foot,'#4f4036',[[-.105,.001,.001],[-.104,.068,.147,-.054],[-.084,.071,.146,-.054]])
+  const shoulder=group(chest,sign*.211,.474,0),elbow=group(shoulder,0,-.31)
+  rings(shoulder,coat,[[-.363,.039,.048],[-.316,.065,.068],[-.287,.072,.077],[-.264,.064,.072],[-.241,.073,.076],[-.172,.077,.082],[-.081,.081,.09],[-.01,.08,.095],[.04,.07,.075],[.066,.04,.051],[.078,.002,.002]])
+  cyl(shoulder,color,0,-.138,0,.16,.027,.177)
+  rings(elbow,coat,[[-.274,.05,.053],[-.266,.057,.059],[-.237,.057,.057],[-.226,.054,.056],[-.203,.063,.063],[-.087,.071,.075],[0,.067,.068],[.049,.042,.043]])
+  ball(elbow,skin,0,-.308,0,.062,.137,.095)
+  ball(elbow,skin,-.022*sign,-.334,-.044,.035,.082,.028).rotation.x=.37
+  for(let k=0;k<4;k++)ball(elbow,skin,-.008*sign,-.384,.022*k-.031,.025,.081-Math.abs(k-1)*.009,.023).rotation.z=-.24*sign
+  batch(elbow);joints.push({hip,knee,foot,shoulder,elbow,sign})
  }
  let cycle=0,weight=0,lean=0,reach=0,low=0
  function pose(dt,speed,y,vertical,time,crouch=false,action=false){
@@ -91,23 +105,22 @@ export function runner(scene,color,theme='rail'){
   weight=damp(weight,drive,12,dt);lean=damp(lean,run,7,dt)
   low=damp(low,Number(crouch),11,dt)
   reach=damp(reach,Number(action),16,dt)
-  cycle+=dt*(speed*1.64+2.7)*weight
+  cycle+=dt*(speed*1.72+3.8)*weight
   const airborne=clamp(y*4,0,1)
   shade.scale.setScalar(1.28+y*.4);shade.material.opacity=1-.6*airborne
-  body.position.y=.92+y+Math.sin(cycle*2+.25)*.032*weight+.009*Math.sin(time*2.7)-.29*low
+  body.position.y=.919+y+Math.sin(cycle*2+.25)*.032*weight+.009*Math.sin(time*2.7)-.29*low
   chest.rotation.x=-.055-.25*lean-.36*low-.17*reach
   chest.rotation.y=.155*Math.sin(cycle)*weight-.27*reach
-  chest.rotation.z=.035*Math.cos(cycle)*weight
+  chest.rotation.z=.025*Math.cos(cycle)*weight
   head.rotation.x=-chest.rotation.x*.8+.025*Math.sin(time*2.1)
   head.rotation.y=-chest.rotation.y*.8
-  scarf.rotation.x=-.27-weight*.77+.13*Math.sin(time*7)
   for(const j of joints){
    const swing=Math.sin(cycle)*j.sign*weight,bend=Math.max(0,-Math.cos(cycle)*j.sign)*weight
    j.hip.rotation.x=.09+swing*(.47+.32*lean)+.23*bend+.96*low+airborne*(j.sign===1?.95:.18)
    j.knee.rotation.x=-.18-bend*(.65+.62*lean)-1.37*low-airborne*(vertical>0?.86:.47)
    j.foot.rotation.x=-.64*(j.hip.rotation.x+j.knee.rotation.x)
    j.shoulder.rotation.x=-swing*(.57+.24*lean)-.12-.31*lean+(j.sign===1?1.25*reach:0)
-   j.shoulder.rotation.z=j.sign*(.097+airborne*.8)
+   j.shoulder.rotation.z=j.sign*(.086+airborne*.8)
    j.elbow.rotation.x=.34+lean*.83+weight*.29+.28*reach
   }
  }

@@ -18,6 +18,38 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
  async function stop(){child.kill();await once(child,'exit')}
  try{
   await boot()
+  const alone=await post({type:'create',game:201,seed:1})
+  const paired=await post({type:'addBot',code:alone.code,token:alone.token,rev:alone.rev})
+  assert.equal(paired.bot,true);assert.equal(paired.phase,'play')
+  assert((await post({type:'join',code:paired.code})).error)
+  const hero=await post({type:'create',game:201,seed:97})
+  const guest=await post({type:'join',code:hero.code,name:'Partner'})
+  assert.equal(guest.id,1)
+  assert((await post({type:'join',code:hero.code})).error)
+  const host=await post({type:'start',code:hero.code,token:hero.token,rev:guest.rev})
+  const away=await post({type:'poll',code:hero.code,token:guest.token})
+  assert.deepEqual(away.board.other,[-1,-1]);assert.deepEqual(host.board.other,[-1,-1])
+  assert.equal(away.board.dealer[1],-1)
+  assert(!away.board.choices.length)
+  const play={type:'card',x:'stay',rev:host.rev,code:host.code,token:host.token}
+  const first=await post(play)
+  assert.equal(first.board.turn,1)
+  assert.equal((await post(play)).moves,first.moves)
+  await stop();await boot()
+  assert.deepEqual((await post({type:'join',code:hero.code,token:guest.token})).board.hand,away.board.hand)
+  const nova=await post({type:'create',game:201,seed:97,bot:true})
+  const stand=await post({...play,token:nova.token,code:nova.code,rev:nova.rev})
+  assert.equal(stand.board.turn,1)
+  const reply=await post({type:'poll',code:nova.code,token:nova.token,rev:stand.rev})
+  assert.equal(reply.moves,2)
+  assert((await post({type:'create',game:2,seed:3,bot:true})).error)
+  let story=await post({type:'create',game:225,seed:12,local:2})
+  for(const seat of [0,1]){
+   assert.equal(story.id,seat)
+   story=await post({type:'choose',code:story.code,token:story.token,seat,rev:story.rev,x:seat})
+  }
+  assert.equal(story.phase,'play')
+  assert.deepEqual(story.run.plan,[0,1])
   for(const game of [0,1,2,3,4,5,45,101,126,181,200]){
    const session=await post({type:'create',game,seed:23,local:2})
    assert.equal(session.phase,'play')

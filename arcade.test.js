@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {setup,view,act,lengths} from './engine.js'
 
 test('Unique catalog entries and rules',()=>{
- assert.equal(lengths.length,201)
+ assert.equal(lengths.length,228)
  for(const col of [0,2])assert.equal(new Set(arcadeTitles.map(g=>g[col])).size,96)
 })
 for(let game=5;game<101;game++)test(arcadeTitles[game-5][0],()=>{

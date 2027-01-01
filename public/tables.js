@@ -1,0 +1,27 @@
+globalThis.tables=[
+ ['Blackjack','Compete against a dealer who stands on 17. Aces count as 1 or 11. A two-card 21 beats a drawn 21. Score two for a win, three for a natural and one for a push.'],
+ ['Prism Relay','Match the colour or number. An ace changes colour, a two passes two extra cards, and a seven lets you play again. Bank a queen by matching the current suit to give one of your remaining cards away. Empty your hand first.'],
+ ['Crazy Eights','Match suit or rank. Eights are wild and call a new suit. Draw one if stuck. Shed every card to win.'],
+ ['Go Fish','Ask for a rank you hold. Take every match. If refused, draw a card. Keep asking on a hit. Four of a kind scores a book.'],
+ ['Old Maid','The queen of clubs is missing. Draw a hidden card from your rival and discard pairs automatically. Avoid holding the last queen.'],
+ ['Gin Sprint','Draw from the pack or discard pile, then discard. Make seven cards into sets of equal rank or suited runs of at least three. Lowest unmatched value wins when stock runs out. Aces are low.'],
+ ['Six Card Golf','Exchange a drawn card with a hidden or open position, or discard and turn one up. Equal vertical pairs cancel. Kings score zero, twos −2, aces 1, faces 10. Lowest total wins.'],
+ ['War','Reveal one card each. Highest wins both. Ties grow the pot. This short match uses one pass through the deck. Aces are high.'],
+ ['German Whist','Follow suit if possible. First 13 tricks draft cards, with the winner taking the face-up card and the other player taking a hidden card. The opening upcard sets trump. Only the last 13 tricks score.'],
+ ['Hearts Duel','Follow suit. No trumps. Avoid hearts worth one penalty each and the queen of spades worth thirteen. Each player gets thirteen cards. Low score wins.'],
+ ['Spades Duel','Bid the number of tricks you can win. Follow suit. Spades trump all suits. Make your bid for ten per trick bid plus one per extra, or lose ten per trick bid.'],
+ ['Sevens','Start each suit at seven. Extend either end by one rank. Aces are low. Pass only if blocked. First to empty their hand wins.'],
+ ['Thirty One','Build the strongest three-card hand in one suit. Aces count 11, faces 10, triples 30½. Draw then discard, or knock to give your opponent one final turn.'],
+ ['Memory Match','Turn over two cards at a time. Match ranks to keep both and play again. Remember the missed cards. Most pairs wins.'],
+ ['Scopa','Play a card to capture an equal rank or a sum of ranks. A single equal rank has priority. Sweeps, most cards, most diamonds, seven of diamonds and best prime score. Aces are one, J Q K are 8 9 10.'],
+ ['Kempside','Race to collect four of a kind. Trade one card with the market each turn. The market refreshes every four turns. Most matching ranks wins at the last refresh.'],
+ ['Five Card Draw','Keep a poker hand or exchange up to three cards once. Showdown uses standard poker rankings with no betting.'],
+ ['Red Meridian','Predict higher or lower before each draw. Correct calls build a streak. Bank your streak to score and pass. A wrong call loses unbanked points. Equal ranks are safe. Aces are high.'],
+ ['Palace Duel','Match or beat the top rank, or reset with a two. Tens burn the pile and grant another turn. Take the pile if blocked. Draw back to three until the stock runs out. Empty your hand to win.'],
+ ['Foxfire','Win exactly three or four of seven tricks. Follow suit and watch the trump. Five tricks scores only two, six or seven scores zero. Fewer than three scores one per trick.'],
+ ['Thirteen Rummy','Draw, then discard. Build thirteen cards into sets or suited runs of three or more. Two runs are required to go out. Single pack, no jokers, low aces. Lowest unmatched penalty wins at stock exhaustion.'],
+ ['Hold’em Duel','Each has two private cards. Check or raise the challenge by one point each street. Match the raise or concede. Make the best five from your hand and five community cards. No money or buy-in.'],
+ ['Echo Vault','Bid a card in secret for each of nine relics. Higher rank wins unless the relic is black, when low wins. A matching suit beats any off-suit bid. Ties roll the relic value forward.'],
+ ['Orbit Thirteen','Keep the reactor near thirteen. Add or subtract a card value on a circular 26-step dial. Land on thirteen to score three and reset. Otherwise score one for landing within two. Aces count one, kings thirteen.']
+]
+globalThis.storyStart=201+tables.length

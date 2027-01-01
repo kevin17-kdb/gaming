@@ -6,7 +6,7 @@ const games=[
  ['Orbital Drift','Puzzle','A solar storm has severed the station grid. Rotate your own circuits to bring every module back online.','40 grids'],
  ['Silent Pact','Strategy','Take turns crossing a roof wired with alarms. Combine your private scans to reach the vault unseen.','32 floors']
 ]
-games.push(...arcadeTitles,...worlds)
+games.push(...arcadeTitles,...worlds,...tables.map(([name,rule])=>[name,'Cards',rule,'7 rounds']),...serials.map(([name,desc])=>[name,'Story',desc,'12 chapters · 48 missions']))
 const paths={
  search:'M17 17l5 5 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0',
  people:'M2 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 3q6 4 0 8 M18 14q4 1 4 7',
@@ -37,7 +37,7 @@ function home(l=false){
  globalThis.roam?.end()
  leaveStage();state=null;epoch++;clearTimeout(timer);lib=l;dlg.close();history.replaceState(null,'','/')
  $('#discover').className=l?'':'active';$('#library').className=l?'active':''
- main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':'<section id="hero"></section><div class="bar"><h2>Explore games <small id="count"></small></h2><div id="filters"></div></div><div class="grid"></div>'
+ main.innerHTML=l?'<h2>Continue playing</h2><div id="recent"></div><h2>Saved games</h2><div class="grid"></div>':'<section id="hero"></section><div class="shortcuts"><button onclick="category(&quot;Story&quot;)">Story campaigns <span>3 volumes</span></button><button onclick="category(&quot;Cards&quot;)">Card room <span>24 games</span></button><button onclick="category(&quot;Bots&quot;)">Play with Nova <span>Bot partner</span></button></div><div class="bar"><h2>Explore games <small id="count"></small></h2><div id="filters"></div></div><div class="grid"></div>'
  if(l){
  $('#recent').innerHTML=Object.entries(read('rooms')).reverse().map(([c,r])=>`<button class="outline" onclick="connect('${c}')">${games[r.game][0]} · ${c} ${icon('right')}</button>`).join('')||'<p>Your rooms will appear here.</p>'
  }else slide(0)
@@ -58,11 +58,17 @@ function heart(i){return `<button aria-label="Save ${games[i][0]}" aria-pressed=
 function favorite(i){
  let f=read('saved');f[i]=!f[i];save('saved',f);if(!lib)slide(0);cards()
 }
+function category(k){filter=k;cards();$('.bar').scrollIntoView({behavior:'smooth'})}
 function cards(){
- if(!lib)$('#filters').innerHTML=[...new Set(['All games','New','Story','Detective','Drawing','Puzzle','Strategy',...worldGenres,...arcadeGroups])].map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')
- const visible=[1,101,136,146,181,191,106,166,21,37,93,2,3,4,0,...games.map((_,i)=>i).filter(i=>i>=5&&![21,37,93,101,136,146,181,191,106,166].includes(i))].filter(i=>lib?read('saved')[i]:filter==='All games'||(filter==='New'&&i>=101)||games[i][1].startsWith(filter))
+ if(!lib){
+  const tabs=['All games','Cards','Story','Bots','New','Detective']
+  const more=[...new Set(games.map(g=>g[1]))].filter(k=>!tabs.includes(k)).sort()
+  $('#filters').innerHTML=tabs.map(k=>`<button class="${filter===k?'selected':''}" onclick="filter='${k}';cards()">${k}</button>`).join('')+
+   '<select aria-label="More genres" onchange="filter=this.value;cards()"><option value="All games">More genres</option>'+more.map(k=>`<option ${filter===k?'selected':''}>${k}</option>`).join('')+'</select>'
+ }
+ const visible=[storyStart,201,storyStart+1,202,storyStart+2,1,101,136,146,181,191,106,166,21,37,93,2,3,4,0,...games.map((_,i)=>i).filter(i=>i>=5&&i<storyStart&&i!==201&&i!==202&&![21,37,93,101,136,146,181,191,106,166].includes(i))].filter(i=>lib?read('saved')[i]:filter==='All games'||(filter==='Bots'&&i!==2||filter==='New'&&i>=201)||games[i][1].startsWith(filter))
  if(!lib)$("#count").textContent=visible.length+" titles"
- $(".grid").innerHTML=visible.map(i=>`<article><button class="card" onclick="details(${i})"><div class="cover">${cover(i,"tileart")}<span>${icon('people')} 2–4</span></div><strong>${games[i][0]}</strong><small>${games[i][1]}</small></button>${heart(i)}</article>`).join('')||'<p>Tap a heart to save a game.</p>'
+ $(".grid").innerHTML=visible.map(i=>`<article><button class="card" onclick="details(${i})"><div class="cover">${cover(i,"tileart")}<span>${icon('people')} ${i>=201?'2':'2–4'}</span></div><strong>${games[i][0]}</strong><small>${games[i][1]}</small></button>${heart(i)}</article>`).join('')||'<p>Tap a heart to save a game.</p>'
 }
 function findGames(){
  modal('<h2>Search games</h2><input type="search" placeholder="Title or genre"><div id="results"></div>')
@@ -72,7 +78,7 @@ function findGames(){
 }
 function details(i){
  const [name,genre,desc,size]=games[i]
- modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · 2–4 players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label>World number · 1–256<input type="number" min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><label>How are you playing?<select id="mode"><option value="0">Online · invite friends</option><option value="2">Share this screen · 2 players</option><option value="3">Share this screen · 3 players</option><option value="4">Share this screen · 4 players</option></select></label><button class="primary">▶ Play</button></form>`)
+ modal(`${cover(i,"poster")}<h2>${name}</h2><b>${size} · ${i>=201?'2':'2–4'} players</b><p>${desc}</p><form><label>Display name<input maxlength="18" required value="${esc(user())}"></label>${i===1?'<label>Start investigation<select id="caseStart"><option value="0">01 · Room 309</option><option value="8">09 · The Salt Letter</option><option value="14">15 · Icebound</option><option value="20">21 · A Museum of Rain</option><option value="26">27 · Platform Minus One</option></select></label>':''}<label ${i>=201&&i<storyStart?'hidden style="display:none"':''}>World number · 1–256<input type="number"  min="1" max="256" required value="${1+Math.floor(Math.random()*256)}"></label><label>How are you playing?<select id="mode">${i===2?'':'<option value="-1">Play with Nova · bot</option>'}<option value="0">Online · invite friends</option><option value="2">Share this screen · 2 players</option>${i>=201?'':'<option value="3">Share this screen · 3 players</option><option value="4">Share this screen · 4 players</option>'}</select></label><button class="primary">▶ Play</button></form>`)
  $('dialog form').onsubmit=e=>{e.preventDefault();connect('',i,+$('dialog input[type=number]').value,Number($('#caseStart')?.value||0),Number($('#mode').value))}
 }
 function roomDialog(c=''){
@@ -87,9 +93,9 @@ async function connect(code,game,seed,startLevel=0,local=0){
  if(dlg.open&&$('dialog input')){localStorage.nick=$('dialog input').value.trim();avatar()}
  const run=++epoch
  try{
- const s=await request({type:code?'join':'create',name:user(),game,seed,code,startLevel,local,token:read('rooms')[code]?.token})
+ const s=await request({type:code?'join':'create',name:user(),game,seed,code,startLevel,bot:local===-1,local:local===-1?0:local,token:read('rooms')[code]?.token})
  if(run!==epoch)return
- dlg.close();save('rooms',{...read('rooms'),[s.code]:{game:s.game,token:s.token}})
+ dlg.close();save('rooms',{...read('rooms'),[s.code]:{game:s.run?storyStart+s.run.story:s.game,token:s.token}})
  history.replaceState(null,'','/?room='+s.code)
  state=null;render(s);if(!s.local)poll(run)
  }catch(e){notify(e.message);if(state)poll(run)}
@@ -135,16 +141,23 @@ function paintRoom(s){
  let m=$('#messages')
  m.innerHTML=s.chat.map(([i,v])=>`<p><strong style="color:${colors[i]}">${esc(p[i])}</strong> ${esc(v)}</p>`).join('')
  m.scrollTop=m.scrollHeight
- if(!fresh&&old.id===id&&old.phase===phase&&old.level===l&&old.moves===s.moves&&phase==='play')return
+ if(!fresh&&old.game===g&&old.id===id&&old.phase===phase&&old.level===l&&old.moves===s.moves&&phase==='play')return
  let el=$('#stage')
+ el.classList.toggle('salonStage',g>=201&&phase!=='lobby')
+ if(g>=storyStart&&phase!=='lobby')return storyPanel(el,s)
+ if(g>=201&&g<storyStart&&['play','won'].includes(phase))return renderTable(el,s)
  el.style=g<5?art(g).replace('90deg','0deg'):coverStyle(g)
  const next=(type,label)=>id===0?`<button class="primary" onclick="send('${type}')">${label} ${icon('right')}</button>`:'Waiting for the host…'
  if(phase==='lobby'){
- el.innerHTML=`<div class="lobby"><b>PRIVATE ROOM · ${p.length}/4 ${g===1?"· CASE "+(l+1):""}</b><h1>${code}</h1><p>Share this code with your crew. Each player needs a separate browser or device. Starting locks the party.</p>${p.length>1?next('start','Start game'):'Waiting for another player…'}</div>`;return
+ el.innerHTML=`<div class="lobby"><b>PRIVATE ROOM · ${p.length}/${g>=201?2:4} ${g===1?"· CASE "+(l+1):""}</b><h1>${code}</h1><p>Share this code with your crew. Each player needs a separate browser or device. Starting locks the party.</p>${p.length>1?next('start','Start game'):g!==2?next('addBot','Add Nova and start'):'Waiting for another player…'}</div>`;return
  }
  if(phase==='end'){
+ if(g>=201){el.innerHTML='<div class="lobby"><h2>Series complete</h2><p>'+winners(s)+'</p><button class="primary" onclick="home()">Back to arcade</button></div>';return}
  if(g===1&&l===8){el.innerHTML=`<div class="lobby"><h2>New files arrived</h2><p>Four more investigations are available.</p>${next('continue','Open case nine')}</div>`;return}
  el.innerHTML=`<div class="lobby"><h2>Campaign complete</h2><p>${['Time flows again. On the beach, a third lantern flickers to life.','The ledger is open. Room 309 is full of music again.','The gallery is complete.','Power restored. Welcome home, crew.','The vault is yours.'][g]??(s.points?winners(s):'All stages cleared by your team.')}</p><button class="primary" onclick="home()">Discover games</button></div>`;return
+ }
+ if(phase==='won'&&s.run){
+  el.innerHTML=`<div class="lobby"><b>${serials[s.run.story][0]}</b><h2>Mission ${s.run.step+1} of 4 complete</h2><p>Chapter ${s.run.chapter+1} · ${serials[s.run.story][4][s.run.chapter][0]}</p><p>${s.run.step===3?aftershocks[s.run.story][s.run.chapter][s.run.plan[1]]:missionNames[g]+' · '+serials[s.run.story][4][s.run.chapter][2+s.run.plan[s.run.step<2?0:1]]}</p>${next('next','Continue')}</div>`;return
  }
  if(phase==='won'){
  el.innerHTML=`<div class="lobby"><h2>${['Gate restored','Case solved','You guessed it','Station online','Vault reached'][g]??(s.points?'Match finished':'Stage cleared')}</h2><p>${esc(s.note)} · ${l+1} / ${s.total}</p>${next('next',l+1===s.total?'Finish':'Continue')}</div>`;return

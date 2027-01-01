@@ -1,3 +1,4 @@
+import {surface} from './surfaces.js'
 import * as T from './three.module.js'
 export {T}
 export const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -21,7 +22,18 @@ export function group(p,x=0,y=0,z=0){
 }
 function unit(geo){
  return (p,col,x,y,z,w,h=w,d=w)=>{
-  const o=new T.Mesh(geo,material(col));o.position.set(x,y,z);o.scale.set(w,h,d)
+  const type=geo===cube&&w>1&&d>.45&&h<.25?(w>3.8||col==='#aa7247'||col==='#ba7341'?'oak':'paving'):''
+  let mat=material(col)
+  if(type&&!mat.isMeshBasicMaterial){
+   const key=type+col
+   if(!mats.has(key)){
+    const textured=surface(type).clone()
+    textured.color.copy(mat.color)
+    mats.set(key,textured)
+   }
+   mat=mats.get(key)
+  }
+  const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(w,h,d)
   o.receiveShadow=true;o.castShadow=!o.material.isMeshBasicMaterial;p.add(o);return o
  }
 }
@@ -38,14 +50,14 @@ export function batch(root){
  root.updateWorldMatrix(true,true)
  const inv=root.matrixWorld.clone().invert(),sets=new Map(),remove=[]
  root.traverse(o=>{
-  if(!o.isMesh||o.userData.temporary||o.material.map||o.material.transparent||o.isInstancedMesh)return
-  const key=o.geometry.uuid+o.material.type
+  if(!o.isMesh||o.userData.temporary||(o.material.map&&!o.material.userData.surface)||o.material.transparent||o.isInstancedMesh)return
+  const key=o.geometry.uuid+o.material.type+(o.material.userData.surface||"")
   if(!sets.has(key))sets.set(key,[])
   sets.get(key).push(o)
  })
  for(const objects of sets.values()){
   if(objects.length<2)continue
-  const first=objects[0],m=new T.InstancedMesh(first.geometry,first.material.isMeshBasicMaterial?basic:solid,objects.length)
+  const first=objects[0],m=new T.InstancedMesh(first.geometry,first.material.userData.surface?surface(first.material.userData.surface):first.material.isMeshBasicMaterial?basic:solid,objects.length)
   m.castShadow=first.castShadow;m.receiveShadow=true
   objects.forEach((o,i)=>{m.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));m.setColorAt(i,o.material.color);remove.push(o)})
   root.add(m)

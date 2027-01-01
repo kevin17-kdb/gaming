@@ -1,8 +1,10 @@
+import {deal,cardAct,tableView,tableLengths} from './cards.js'
+import {council,choose,advance} from './campaign.js'
 import {worldLengths,worldSetup,worldView,worldAction} from "./world-engine.js"
 import {investigate} from "./investigate.js"
 import {stages,createArcade,arcadeView,arcadeAction} from "./arcade.js"
 import {chapters,cases,sketches} from './story.js'
-export const lengths=[96,cases.length,12,40,32,...stages,...worldLengths]
+export const lengths=[96,cases.length,12,40,32,...stages,...worldLengths,...tableLengths,48,48,48]
 function random(seed){
  let x=seed|0
  return n=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return Math.floor(x/4294967296*n)}
@@ -16,6 +18,8 @@ export function setup(s){
  const {game:g,level:l,seed,players}=s,n=players.length,r=random(seed*10007+l*113+g)
  s.votes={};s.phase='play';s.moves=0;s.note=''
  const b=s.board={}
+ if(g>=storyStart){s.run={story:g-storyStart,chapter:0,history:[]};return council(s)}
+ if(g>=201)return deal(s)
  if(g>=101)return worldSetup(s,r,shuffle)
  if(g>=5)return createArcade(s,r,shuffle)
  if(g===0){
@@ -85,6 +89,7 @@ export function power(b){
  b.lit=[...lit]
 }
 export function view(s,id){
+ if(s.game>=201&&s.board)return {...s,players:s.players.map(p=>p.name),board:s.game>=storyStart?{...s.board}:tableView(s,id),id}
  if(s.game>=101&&s.board)return {...s,players:s.players.map(p=>p.name),board:worldView(s,id),id}
  if(s.game>=5&&s.board)return {...s,players:s.players.map(p=>p.name),board:arcadeView(s,id),id}
  const {answer,proof,clues,keys,codes,word,traps,solution,...b}=s.board||{}
@@ -107,12 +112,15 @@ export function act(s,id,a){
   s.chat.push([id,x.trim().slice(0,220)]);s.chat=s.chat.slice(-40);return true
  }
  if(a.type==='start'&&s.phase==='lobby'&&id===0&&n>=2){setup(s);return true}
+ if(s.phase==='council'&&a.type==='choose')return choose(s,id,x,setup)
  if(a.type==='next'&&s.phase==='won'&&id===0){
+  if(s.run){advance(s,setup);return true}
   if(++s.level===lengths[g])s.phase='end';else setup(s)
   return true
  }
  if(a.type==="continue"&&s.phase==="end"&&g===1&&s.level===8&&id===0){setup(s);return true}
  if(s.phase!=='play')return false
+ if(g>=201)return cardAct(s,id,a)
  if(g>=101)return worldAction(s,id,a,setup)
  if(g>=5)return arcadeAction(s,id,a,setup)
  const win=()=>{s.phase='won'}

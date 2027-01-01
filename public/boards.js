@@ -1,10 +1,11 @@
 function coverStyle(i){
+ if(i>=201)return 'background:#101c20'
  if(i>=101)return sheet(Math.floor((i-101)/25),(i-101)%25)
  if(i<5)return 'background-image:url(/'+i+'.webp)'
  const v=i-5
  return `background-image:url(/set${v>>4}.webp);background-size:404% 404%;background-position:${.4+v%4*33.07}% ${.4+(v>>2)%4*33.07}%`
 }
-function cover(i,cls='mini'){return `<div class="${cls}" style="${coverStyle(i)}"></div>`}
+function cover(i,cls='mini'){if(i>=201)return salonCover(i,cls);return `<div class="${cls}" style="${coverStyle(i)}"></div>`}
 function winners(s){
  const top=Math.max(...s.points)
  return s.players.map((v,i)=>s.points[i]===top?'P'+(i+1)+' '+esc(v):'').filter(Boolean).join(' & ')+' · '+top+' points'

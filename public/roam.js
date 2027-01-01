@@ -7,6 +7,8 @@ import {field,place,mazeSize,spacing} from './field.js'
 const $=q=>document.querySelector(q),body=document.body
 const enabled=()=>body.classList.contains('roaming')
 let game,renderer,classic=false
+const qualityLevels=['Auto','Ultra','Smooth']
+let quality=Number(localStorage.renderQuality)||0
 const direction=(x,z)=>Math.atan2(-x,-z)
 function turn(a,b,k){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k}
 function panel(on){
@@ -19,7 +21,7 @@ function end(){
  body.classList.remove('roaming','instruments')
 }
 function sync(s,old){
- if(s.phase!=='play'){end();return}
+ if(s.game>=201||s.phase!=='play'){end();return}
  if(!$('#perspective')){
   const button=document.createElement('button')
   button.id='perspective'
@@ -33,7 +35,7 @@ function sync(s,old){
  $('#perspective').textContent=classic?'Try 3D':'Classic'
  if(classic)return
  try{
-  if(!game||game.code!==s.code||game.level!==s.level){
+  if(!game||game.code!==s.code||game.s.game!==s.game||game.level!==s.level){
    if(game)game.dispose()
    game=null;body.classList.remove('instruments')
    renderer??=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false})
@@ -85,7 +87,7 @@ class Session{
   this.bound=this.maze?(s.board.w*mazeSize/2+.65):this.inside?7:Math.max(13,Math.ceil((s.board.w||0)*.83)+6)
   this.region=district(this.root,s,chooseEnvironment(s.game,s.board),this.bound)
   this.players=s.players.map((_,i)=>{
-   const obj=runner(this.root,colors[i],this.region.theme)
+   const obj=runner(this.root,colors[i],this.region.theme,i)
    const spawn=this.maze?place(s.board.pos[i],s.board.w,mazeSize):this.inside?v((i-1)*1.24,0,4.15):v((i-1)*1.15,0,Math.min(this.bound-2,(s.board.w||0)*.825+5))
    obj.root.position.copy(spawn)
    return {...obj,y:0,vy:0,speed:0,vel:v(),saddle:false,lastCell:this.maze?s.board.pos[i]:null}
@@ -101,6 +103,7 @@ class Session{
   this.signals=signals(this.root,s.players,colors)
   this.cursor=hoop(this.root,'!#ffe3a3',0,.4,0,.79,.031)
   this.cursor.rotation.x=Math.PI/2
+  this.orbit=this.yaw;this.tilt=this.pitch;this.radius=this.zoom;this.scale=1;this.average=.017
   this.attach()
   this.resize()
   this.frame=requestAnimationFrame(t=>this.tick(t))
@@ -115,7 +118,9 @@ class Session{
  get paused(){return body.classList.contains('instruments')||body.classList.contains('talking')||!!$('dialog[open]')}
  resize(){
   const w=this.view.clientWidth||innerWidth,h=this.view.clientHeight||innerHeight
-  renderer.setPixelRatio(Math.min(1.45,devicePixelRatio,1500/w))
+  const ratio=quality===1?Math.min(2,Math.max(1.25,devicePixelRatio),2560/w):quality===2?Math.min(.85,1120/w):Math.min(1.5,devicePixelRatio,1800/w)*this.scale
+  renderer.setPixelRatio(ratio)
+  renderer.shadowMap.enabled=quality!==2
   renderer.setSize(w,h,false)
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
  }
@@ -151,7 +156,12 @@ class Session{
    g===0?(!b.found[id]?'Find the crystal matching your colour.':!b.open?'Occupy both plates together.':'Meet your team at the portal.'):
    g===2?(b.artist===id?'Use the easel to draw '+b.word:'Inspect the painting and guess the scene.'):
    g===3?'Rotate your circuits to reconnect the station.':g===4?'Avoid traps. Step toward the vault.':games[g][2]
-  $('.mission p').textContent=text
+  if(this.s.run){
+   const r=this.s.run
+   $('.mission h2').textContent=missionNames[g]||games[g][0]
+   $('.mission small').textContent='CH '+(r.chapter+1)+' / 12   ·   MISSION '+(r.step+1)+' / 4'+(turn!=null?' · '+(turn===id?'YOUR TURN':'P'+(turn+1)):'')
+  }
+  $('.mission p').textContent=this.s.run?serials[this.s.run.story][4][this.s.run.chapter][2+this.s.run.plan[this.s.run.step<2?0:1]]+' · '+text:text
   const info=[...stage.querySelectorAll('.tabletop>.file,.tabletop>.entry,.tabletop>.meter,.tabletop>.readout,.tabletop>.cargo,.tabletop>.ranking,.tabletop>b,.tabletop>p:not(:empty)')].map(n=>[...n.childNodes].map(child=>child.textContent.trim()).join(' ')).join('  •  ')
   $('#intel').textContent=this.maze?b.found.filter(Boolean).length+' / '+players.length+' crystals':g===1?this.message||'':info
   $('#task').textContent=this.inside?'Notebook':g===2?'Studio':'Rules'
@@ -184,6 +194,15 @@ class Session{
  attach(){
   const on=(obj,ev,fn)=>obj.addEventListener(ev,fn,{signal:this.events.signal})
   const canvas=renderer.domElement
+  const preset=document.createElement('button')
+  preset.id='quality';preset.textContent=qualityLevels[quality];preset.title='Graphics quality · click to cycle'
+  $('#perspective').before(preset)
+  preset.onclick=()=>{
+   quality=(quality+1)%3;localStorage.renderQuality=quality
+   this.scale=1;this.resize();preset.textContent=qualityLevels[quality]
+   notify(['Auto · adaptive resolution','Ultra · higher pixel density','Smooth · lower resolution without dynamic shadows'][quality])
+  }
+  this.events.signal.addEventListener('abort',()=>preset.remove())
   on(window,'resize',()=>this.resize())
   on(window,'blur',()=>{this.keys.clear();this.stick={x:0,z:0}})
   on(window,'keydown',e=>{
@@ -213,7 +232,7 @@ class Session{
    if(!drag)return
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    drag={x:e.clientX,y:e.clientY,d:drag.d+Math.abs(dx)+Math.abs(dy)}
-   this.yaw-=dx*.005;this.pitch=clamp(this.pitch+dy*.004,this.first?-.95:.02,1.24)
+   this.orbit-=dx*.0042;this.tilt=clamp(this.tilt+dy*.0036,this.first?-.95:.02,1.24)
   })
   on(canvas,'pointercancel',e=>{drag=null;this.detail?.input(e,'cancel')})
   on(canvas,'pointerup',e=>{
@@ -221,13 +240,14 @@ class Session{
    if(drag&&drag.d<7)this.tap(e)
    drag=null
   })
-  on(canvas,'wheel',e=>{this.zoom=clamp(this.zoom+e.deltaY*.004,1.8,10)})
+  on(canvas,'wheel',e=>{if(!this.detail)this.radius=clamp(this.radius+e.deltaY*.003,1.8,10)})
   const joy=$('#joy')
   const steer=e=>{
    const r=joy.getBoundingClientRect()
    let x=(e.clientX-r.left-r.width*.5)/40,z=(e.clientY-r.top-r.height*.5)/40
    const m=Math.max(1,Math.hypot(x,z))
-   this.stick={x:x/m,z:z/m}
+   const strength=clamp((Math.hypot(x,z)-.11)/.89,0,1)/Math.max(.001,Math.hypot(x,z))
+   this.stick={x:x*strength,z:z*strength}
    joy.firstChild.style.transform=`translate(${35*x/m}px,${35*z/m}px)`
   }
   on(joy,'pointerdown',e=>{joy.setPointerCapture(e.pointerId);steer(e)})
@@ -247,7 +267,7 @@ class Session{
  }
  eyes(){
   if(this.top)this.map()
-  this.first=!this.first;this.pitch=this.first?.12:this.maze?.74:.31
+  this.first=!this.first;this.tilt=this.first?.12:this.maze?.74:.31
   $('#eyes').textContent=this.first?'Follow':'POV'
  }
  map(){this.top=!this.top;this.view.classList.toggle('overhead',this.top);$('#lens').textContent=this.top?'Follow':'Map'}
@@ -310,6 +330,8 @@ class Session{
  }
 
  move(dt,t){
+  this.yaw=turn(this.yaw,this.orbit,1-Math.exp(-dt*22))
+  this.pitch=damp(this.pitch,this.tilt,22,dt);this.zoom=damp(this.zoom,this.radius,13,dt)
   const a=this.me,p=this.pos,k=this.keys
   let x=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft'))+this.stick.x
   let z=Number(k.has('KeyS')||k.has('ArrowDown'))-Number(k.has('KeyW')||k.has('ArrowUp'))+this.stick.z
@@ -329,10 +351,10 @@ class Session{
    a.speed=damp(a.speed,-z*11,z?2.9:4,dt)
    a.root.rotation.y-=x*dt*2.45*clamp(Math.abs(a.speed)*.4,.28,1)*Math.sign(a.speed||1)
    a.vel.set(-Math.sin(a.root.rotation.y),0,-Math.cos(a.root.rotation.y)).multiplyScalar(a.speed)
-   this.yaw=turn(this.yaw,a.root.rotation.y,dt*3.4)
+   this.orbit=turn(this.orbit,a.root.rotation.y,1-Math.exp(-dt*3.6))
   }else{
    if(input.lengthSq()>.01)a.root.rotation.y=turn(a.root.rotation.y,direction(input.x,input.z),1-Math.exp(-14*dt))
-   a.vel.lerp(input.multiplyScalar(low?1.55:running?6.4:3.1),1-Math.exp(-dt*(a.y>.01?4:13)))
+   a.vel.lerp(input.multiplyScalar(low?1.25:running?5.95:2.78),1-Math.exp(-dt*(a.y>.01?4:input.lengthSq()>.01?11:18)))
   }
   const nx=p.x+a.vel.x*dt,nz=p.z+a.vel.z*dt
   if(this.free(nx,p.z))p.x=nx;else a.vel.x=0
@@ -379,7 +401,7 @@ class Session{
  look(dt){
   const b=this.s.board
   this.follow??=this.pos.clone()
-  const p=this.follow.lerp(this.pos,1-Math.exp(-dt*14))
+  const p=this.follow.lerp(this.pos,1-Math.exp(-dt*12))
   const fov=this.top?57:57+Math.min(9,this.me.vel.length()*.86)
   this.camera.fov=damp(this.camera.fov,fov,8,dt)
   this.camera.updateProjectionMatrix()
@@ -391,7 +413,8 @@ class Session{
   if(this.first){
    const stride=Math.sin(this.stride||0)*.032
    const eye=this.keys.has('ControlLeft')?1.27:1.69
-   this.camera.position.copy(this.pos).add(v(0,this.me.y+eye+stride,0))
+   this.eye=damp(this.eye??eye,eye,12,dt)
+   this.camera.position.copy(this.pos).add(v(0,this.me.y+this.eye+stride,0))
    this.camera.rotation.set(-this.pitch,this.yaw,0,'YXZ')
    return
   }
@@ -404,7 +427,7 @@ class Session{
   this.camera.lookAt(p.x,height,p.z)
  }
  net(ms){
-  if(this.s.local||this.netBusy||ms<this.nextNet)return
+  if(this.s.bot||this.s.local||this.netBusy||ms<this.nextNet)return
   const {code,token,level}=this.s,me=this.me
   this.nextNet=ms+110;this.netBusy=true
   request({code,token,level,type:'pose',x:[this.pos.x,this.pos.z,me.y,Math.atan2(Math.sin(me.root.rotation.y),Math.cos(me.root.rotation.y)),me.vel.length(),Number(me.saddle),...this.signals.packet(this.s.id)]})
@@ -441,7 +464,15 @@ class Session{
  tick(ms){
   if(game!==this)return
   this.frame=requestAnimationFrame(t=>this.tick(t))
-  const dt=clamp((ms-this.now)/1000,.001,.095),t=ms*.001
+  const raw=(ms-this.now)/1000,dt=clamp(raw,.001,.085),t=ms*.001
+  if(!quality&&!this.paused&&raw>0&&raw<.3){
+   this.average=damp(this.average,raw,2,dt)
+   if(ms>(this.adaptAt||0)){
+    const next=clamp(this.scale+(this.average>.026?-.1:this.average<.018?.05:0),.65,1)
+    if(next!==this.scale){this.scale=next;this.resize()}
+    this.adaptAt=ms+1700
+   }
+  }
   this.now=ms
   if(this.paused)return
   if(this.detail){
@@ -466,7 +497,15 @@ class Session{
     if(mounted&&this.ride){this.ride.position.set(x,0,z);this.ride.rotation.y=rot}
     a.pose(dt,mounted?0:speed,y,0,t,a.saddle,a.saddle)
    }else{
-    if(this.maze&&a.lastCell!==this.s.board.pos[i]){
+    if(this.maze&&this.s.bot){
+     const dest=place(this.s.board.pos[i],this.s.board.w,mazeSize)
+     const delta=dest.sub(a.root.position),distance=delta.length()
+     if(distance>.03){
+      a.root.rotation.y=turn(a.root.rotation.y,direction(delta.x,delta.z),1-Math.exp(-dt*16))
+      a.root.position.addScaledVector(delta,Math.min(1,dt*5.8/distance))
+      a.pose(dt,5,0,0,t);return
+     }
+    }else if(this.maze&&a.lastCell!==this.s.board.pos[i]){
      a.lastCell=this.s.board.pos[i];a.root.position.copy(place(a.lastCell,this.s.board.w,mazeSize))
     }
     a.saddle=!!this.s.local&&a.saddle

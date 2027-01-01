@@ -36,10 +36,10 @@ function leaveStage(){
 function toolbar(s){
  return `<div class="hud">
  <button class="exit" onclick="home()" aria-label="Leave game">${icon('left')} <span>Arcade</span></button>
- <strong>${games[s.game][0]}</strong><span id="identity"></span>
+ <strong>${games[s.run?storyStart+s.run.story:s.game][0]}</strong><span id="identity"></span>
  <div class="space"></div><button onclick="toggleSound(this)">${muted?'Sound off':'Sound on'}</button>
  <button onclick="fullScreen()" aria-label="Fullscreen" title="Fullscreen" class="expand">⛶</button>
- ${s.local?'':`<button onclick="invite()" title="Copy invite">${icon('join')} <span>${s.code}</span></button>`}
+ ${s.local||s.bot?'':`<button onclick="invite()" title="Copy invite">${icon('join')} <span>${s.code}</span></button>`}
  <button id="talk" onclick="chatPanel()">${icon('people')} <span>Party</span></button></div>`
 }
 function chatPanel(){
@@ -48,7 +48,7 @@ function chatPanel(){
  if(document.body.classList.contains('talking'))$('#chat input').focus()
 }
 function privateTurn(s){
- return [1,2,4].includes(s.game)||s.board.file||s.board.study||s.game>=37&&s.game<=52
+ return s.game>=201||[1,2,4].includes(s.game)||s.board.file||s.board.study||s.game>=37&&s.game<=52
 }
 function chooseEnvironment(g,b){
  if(g<5)return [0,7,6,1,3][g]
@@ -70,13 +70,15 @@ function present(s,old){
  }
  if(old&&s.chat.at(-1)?.[0]!==id&&JSON.stringify(old.chat)!==JSON.stringify(s.chat)&&!body.classList.contains('talking'))$('#talk').classList.add('unread')
  if(old&&old.id===id&&old.phase===phase&&old.level===s.level&&old.moves===s.moves&&playing)return
+ $('.hud strong').textContent=games[s.run?storyStart+s.run.story:g][0]
+ if(s.bot)document.querySelector('.hud button[onclick="invite()"]')?.remove()
  const sameSeat=s.local&&playing&&[0,1,2,3].includes(g)
  $('#identity').innerHTML=`<span style="color:${colors[id]}">P${id+1} · ${esc(p[id])}</span>${sameSeat?`<button class="pass" onclick="send('pass',${(id+1)%p.length})">Pass to P${(id+1)%p.length+1} →</button>`:''}`
  stage.dataset.game=g;stage.dataset.phase=phase
- const env=chooseEnvironment(g,b)
+ const env=g>=201?0:chooseEnvironment(g,b)
  $('.room').style.setProperty('--world','url(/env'+env+'.webp)')
  $('.room').style.setProperty('--accent',['#ffdd98','#92ebff','#ffca77','#ff96ac','#f6ce82','#86ffde','#ffca92','#f0ce91'][env])
- if(playing&&!noir)decorate(stage,s,old)
+ if(playing&&!noir&&g<201)decorate(stage,s,old)
  if(phase==='won'&&old?.phase!=='won'){
   setTimeout(()=>tone(659,.35),140);setTimeout(()=>tone(987,.65),300)
  }

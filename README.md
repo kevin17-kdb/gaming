@@ -1,8 +1,8 @@
 # Tandem
 
-A browser arcade for private parties of two to four. 201 titles share one Node server. All artwork is bundled locally. Gameplay opens in a third-person WebGL scene. Classic mode keeps the Canvas, SVG and HTML controls available.
+A browser arcade for private parties of two to four. 228 titles share one Node server. All artwork is bundled locally. Worlds open in third-person WebGL. The card room uses a responsive tabletop. Classic mode keeps the Canvas, SVG and HTML controls available.
 
-![A UV search in Room 309](previews/violin.webp)
+![Room 309 with two investigators](previews/human2.webp)
 
 ## Start
 
@@ -17,7 +17,47 @@ npm start
 
 Open http://localhost:3000 and choose a game. Choose **Share this screen** for immediate local play with 2–4 people. In games with simultaneous roles use the Pass button in the top bar. Turn-based games switch automatically. When a private turn opens, hand the device to the indicated player before revealing their view. Local seats share a trusted device and cannot join remotely. For separate screens, select **Online**, create a room and invite a second person before starting. For a local test, open the link in a different browser profile or private window. Tabs in one profile share a player identity. On a trusted LAN, open the host computer's LAN address on both devices instead of localhost. For internet access run one Node process behind HTTPS with a persistent writable disk. Static hosting alone cannot run the game server.
 
+## Play with Nova
+
+Select **Play with Nova** in a game’s setup menu or **Add Nova and start** while waiting alone in an online lobby. Nova fills the second seat in every title except Brush Rush, which requires another person to draw and interpret pictures. Bot matches are one human and one computer. They advance as the browser polls the server. Use **Party** to see Nova’s private clues.
+
+Nova is a rules-based companion. Puzzle assistance uses stored solution paths and can need a stage restart when players depart from a solution. In the maze, collect your crystal and meet Nova on the free pressure plate before heading to the exit. In Room 309, review Nova’s findings in chat, then file your own evidence. In card games Nova uses a mixture of simple strategies and randomly selected legal actions.
+
+## Two-player card room
+
+Choose **Cards** to open the 24 tables. Every table supports private online rooms, pass-and-play handoffs and a computer opponent. Choose **Rules** at the table for its house rules. Play seven rounds for points only. The server shuffles each deal independently of the world number, checks choices and withholds other hands and stock order. The shared-screen option assumes both players trust the device.
+
+| Family | Games |
+| --- | --- |
+| Draw and compare | Blackjack, Thirty One, War, Red Meridian, Five Card Draw, Hold’em Duel |
+| Match and shed | Prism Relay, Crazy Eights, Sevens, Palace Duel, Old Maid |
+| Sets and collection | Go Fish, Gin Sprint, Thirteen Rummy, Kempside, Six Card Golf |
+| Tricks | German Whist, Hearts Duel, Spades Duel, Foxfire |
+| Capture, memory and tactics | Scopa, Memory Match, Echo Vault, Orbit Thirteen |
+
+Some are shorter two-player variants. Thirteen Rummy is single pack without jokers. Hold’em Duel uses checks, point challenges and a five-card showdown without betting. Prism Relay uses suit changes, extra turns and queen transfers. Echo Vault chooses the winning bid according to a relic’s suit and colour. Orbit Thirteen turns card values into clockwise or anticlockwise moves.
+
+| Card room | Prism Relay |
+| --- | --- |
+| ![Tables](previews/gallery.webp) | ![Prism Relay](previews/relay2.webp) |
+
+## Two-player campaigns
+
+Each volume has 12 authored chapters with four playable missions per chapter. The lead alternates. The first player chooses the opening route and the second determines the final two missions. The chapter’s closing choice changes the next story passage. The balance of all 24 choices determines the ending. Progress resumes through My library while the room is retained.
+
+- **The Last Broadcast** follows radio operators receiving flood warnings from a second city.
+- **Borrowed Gravity** takes a rescue team into an orbital hotel trading time for shelter.
+- **The Orchard of Echoes** follows siblings who inherit the seeds of a vanished village.
+
+The stories combine branching text scenes with existing game systems. The 48 missions per volume reuse mechanics and scenery as difficulty changes. They have no fixed playtime or voice-acted cinematics.
+
+| Chapter decision | Restore the relay |
+| --- | --- |
+| ![Choice](previews/story1.webp) | ![Mission](previews/story2.webp) |
+
 ## Camera and controls
+
+Select **Auto**, **Ultra** or **Smooth** in the desktop toolbar to cycle graphics quality. Auto changes resolution in response to frame times. Ultra raises pixel density and keeps dynamic shadows. Smooth trades resolution and dynamic shadows for lower GPU load. Camera drag and zoom use time-based smoothing.
 
 Walk with WASD or arrows. Hold Shift to sprint or left Ctrl to crouch. Press Space to jump. Drag to orbit and scroll to zoom. Touch devices have a joystick and action buttons.
 
@@ -35,7 +75,7 @@ In **Room 309**, approach a gold marker and use E to inspect it. Sweep the UV la
 | **Deep Pressure** | **Timekeeper** |
 | ![Sailing](previews/port.webp) | ![Clockwork](previews/chronos.webp) |
 
-The 201 entries share a stylized 3D prototype with 11 environment families. Themes determine the scenery, lighting, costume and moving landmarks. Beyond the Veil uses actual maze cells for movement, pickups and plates. Room 309 has three searchable locations in a shared suite. Brush Rush displays the shared drawing on a 3D easel. Other titles use board pieces and action pads with their original turn rules. Use the instrument panel for detailed clues, votes, drawing, hints and restarts. Classic mode is also available when WebGL cannot start.
+The original 201 entries share a stylized 3D prototype with 11 environment families. Themes determine the scenery, lighting, costume and moving landmarks. Beyond the Veil uses actual maze cells for movement, pickups and plates. Room 309 has three searchable locations in a shared suite. Brush Rush displays the shared drawing on a 3D easel. Other titles use board pieces and action pads with their original turn rules. Use the instrument panel for detailed clues, votes, drawing, hints and restarts. Classic mode is also available when WebGL cannot start.
 
 Online players exchange short-lived avatar positions. The server validates puzzle actions separately. Only game progress is saved across restarts. Free movement and bike positions are cosmetic outside the maze, and bike ownership is local to each client.
 
@@ -43,13 +83,13 @@ Online players exchange short-lived avatar positions. The server validates puzzl
 
 | Game | Campaign | How to play |
 | --- | --- | --- |
-| Beyond the Veil | 12 chapters, 96 maze crossings | Tap a destination on the path, or move with WASD, arrows or touch. Your hood has a white arrow. Collect your matching crystal, occupy both gold plates together when present, then gather at the portal. |
+| Beyond the Veil | 12 chapters, 96 maze crossings | Tap a destination on the path, or move with WASD, arrows or touch. Follow your player colour on the minimap. Collect your matching crystal, occupy both gold plates together when present, then gather at the portal. |
 | Room 309 | 32 linked cases | Inspect the three scene markers. Open your notebook and compare clues with the other detectives. Share evidence through chat and vote unanimously. |
 | Brush Rush | 12 drawings | Draw the secret scene without writing. Release the stroke to share. Partners guess the key words in any order. Every three misses reveal more letters. |
 | Orbital Drift | 40 grids | Each colour owns different circuits. Tap your tiles to rotate them until the top left powers the whole board. |
 | Silent Pact | 32 heists | Combine private 3×3 alarm counts. Mark risks, then take turns advancing the shared piece. Three alarms reset the floor. |
 
-Each game takes a world number from 1 to 256. This varies layouts, clues or prompt order within the same campaigns. The story beats are fixed. The games share environments and puzzle systems.
+The original games take a world number from 1 to 256. This varies layouts, clues or prompt order within the same campaigns. The story beats are fixed. The games share environments and puzzle systems.
 
 ## Persistence and limitations
 
@@ -120,3 +160,7 @@ These captures show live play in a desktop WebKit window. The game scenes use il
 | ![Clocks](previews/clock.webp) | ![Grid](previews/grid.webp) |
 
 Open Party for chat, or press C. The screen-sharing mode is for trusted players. Private turns have a handoff screen, and the browser holds the room credential for the whole group. Separate devices should use Online mode for individual access.
+
+## Character mesh credit
+
+The head and neck geometry in public/portrait.js is an indexed, quantized extract of [MakeHuman HM08 base.obj](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj). Its source header identifies the asset as CC0 and is retained in the module. Clothing, hair and gait are generated in public/actor.js. These are stylized articulated characters with procedural movement. The scene renderer does not use motion capture or scanned environments.
