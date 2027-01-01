@@ -67,7 +67,7 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
     await play('pick',0);assert.equal(s.id,1)
    }
   }
-  for(const file of ['/', '/app.js','/style.css','/0.webp','/three.module.js','/field.js','/roam.js','/district.js','/actor.js','/geometry.js','/roam.css'])assert((await fetch(url+file)).ok)
+  for(const file of ['/', '/app.js','/style.css','/0.webp','/three.module.js','/field.js','/roam.js','/district.js','/actor.js','/geometry.js','/roam.css','/detail.js','/landmarks.js','/signals.js'])assert((await fetch(url+file)).ok)
   assert.equal((await fetch(url+'/rooms.sqlite')).status,404)
   for(const game of [0,1,2,3,4,5,13,21,29,37,45,53,61,69,77,85,100,...Array.from({length:20},(_,i)=>101+i*5),200]){
    const {code,token}=await post({type:'create',game,seed:42,startLevel:14})
@@ -84,7 +84,7 @@ test('Room privacy, membership, chat, assets and restart',async()=>{
     assert((await post({...sample,level:1})).error)
     assert((await post({...sample,x:[1,2]})).error)
     assert.deepEqual(await post(sample),[sample.x])
-    const second={...sample,token:guest.token,x:[2,4,0,0,0,0]}
+    const second={...sample,token:guest.token,x:[2,4,0,0,0,0,3.5,-4.2]}
     assert.deepEqual(await post(second),[sample.x,second.x])
     assert.deepEqual(await post({type:'poll',code,token,rev:host.rev}),{})
    }

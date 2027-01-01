@@ -40,3 +40,19 @@
 #roam.overhead #radar,#roam.overhead .mission p,#roam.overhead .mission h2{display:none}
 #roam.overhead .mission{max-width:21%;padding:9px}
 @media(max-width:850px){#roam.overhead .mission{display:none}}
+#roam.focused>:not(canvas:first-child,.detailBar){display:none}
+#roam.focused>canvas:first-child{cursor:crosshair}
+.detailBar{position:absolute;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;bottom:2.5%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;background:#090c17eb;color:#fef5df;padding:9px 15px;border-radius:16px;font-size:14px}
+#roam .pigment{min-height:30px;width:30px;height:30px;padding:0;border-radius:50%}
+#roam .pigment.selected{outline:2px solid white;outline-offset:2px}
+@media(max-width:650px){.detailBar{font-size:12px;gap:5px}.detailBar strong{width:100%;text-align:center}#roam .pigment{min-height:24px;width:24px;height:24px}}
+@media(max-width:850px){
+ .motionBar{max-width:202px;gap:4px}
+ #roam .motionBar button{min-height:38px;padding:7px 9px}
+ #roam #use{bottom:max(27%,113px)}
+}
+@media(max-height:480px){
+ #roam .motionBar{max-width:232px}
+ #roam #use{bottom:6%;min-width:96px}
+ .mission p,#intel{max-height:54px}
+}

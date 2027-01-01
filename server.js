@@ -53,7 +53,7 @@ createServer(async(req,res)=>{
   if(type==="pose"){
    if(id<0||s.local||s.phase!=="play"||s.level!==a.level)return fail("Inactive seat.")
    const sample=a.x
-   if(!Array.isArray(sample)||sample.length!==6||!sample.every(v=>Number.isFinite(v)&&Math.abs(v)<128))return fail("Invalid movement.")
+   if(!Array.isArray(sample)||![6,8].includes(sample.length)||!sample.every(v=>Number.isFinite(v)&&Math.abs(v)<128))return fail("Invalid movement.")
    const frames=motion.get(s)||[]
    frames[id]={sample,t:Date.now(),level:s.level};motion.set(s,frames)
    return send(frames.map(f=>f&&f.level===s.level&&Date.now()-f.t<3000?f.sample:null))

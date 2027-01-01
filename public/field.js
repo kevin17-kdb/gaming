@@ -8,6 +8,7 @@ export function place(i,w,side=spacing){
 export function field(scene,s,ui){
  const {game:g,board:b,id}=s,root=group(scene),props=group(root)
  const targets=[],moving=[]
+ let refresh=()=>{}
  const node=(p,name,run,reach=1.27)=>{
   const o=group(props,p.x,.04,p.z)
   const data={p,name,run,reach,o}
@@ -68,6 +69,7 @@ export function field(scene,s,ui){
   for(const x of [-1.9,1.9])box(o,'#b18148',x,1.65,0,.16,3.4,.2)
   box(o,'#9a6b43',0,2.08,0,5.32,3.27,.2)
   const map=new T.CanvasTexture(document.querySelector('#paper'));map.colorSpace=T.SRGBColorSpace
+  refresh=()=>{map.needsUpdate=true}
   const mat=new T.MeshBasicMaterial({map,side:T.DoubleSide});mat.userData.owned=true
   box(o,'#fffaf1',0,2.08,.12,5.13,3.09,.03)
   panel(root,mat,0,2.12,.15,5.12,3.08)
@@ -142,7 +144,7 @@ export function field(scene,s,ui){
   items.forEach((item,i)=>command(item,i,items.length,grid?w*spacing/2+1.1:-(Math.ceil(items.length/6)-1)*1.04))
  }
  batch(props)
- return {targets,root,update:(t,cam)=>moving.forEach(f=>f(t,cam)),dispose(){clear(root);root.removeFromParent()}}
+ return {targets,root,refresh,update:(t,cam)=>moving.forEach(f=>f(t,cam)),dispose(){clear(root);root.removeFromParent()}}
 }
 function ironColor(){return '#162637'}
 

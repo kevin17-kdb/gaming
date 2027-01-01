@@ -2,7 +2,7 @@
 
 A browser arcade for private parties of two to four. 201 titles share one Node server. All artwork is bundled locally. Gameplay opens in a third-person WebGL scene. Classic mode keeps the Canvas, SVG and HTML controls available.
 
-![Room 309 in WebGL](previews/room3d.webp)
+![A UV search in Room 309](previews/violin.webp)
 
 ## Start
 
@@ -17,17 +17,25 @@ npm start
 
 Open http://localhost:3000 and choose a game. Choose **Share this screen** for immediate local play with 2–4 people. In games with simultaneous roles use the Pass button in the top bar. Turn-based games switch automatically. When a private turn opens, hand the device to the indicated player before revealing their view. Local seats share a trusted device and cannot join remotely. For separate screens, select **Online**, create a room and invite a second person before starting. For a local test, open the link in a different browser profile or private window. Tabs in one profile share a player identity. On a trusted LAN, open the host computer's LAN address on both devices instead of localhost. For internet access run one Node process behind HTTPS with a persistent writable disk. Static hosting alone cannot run the game server.
 
-## Third-person controls
+## Camera and controls
 
 Walk with WASD or arrows. Hold Shift to sprint or left Ctrl to crouch. Press Space to jump. Drag to orbit and scroll to zoom. Touch devices have a joystick and action buttons.
 
 Walk to a marker and press E or tap its prompt. V toggles the overhead view where you can select puzzle tiles directly. Q opens rules, drawing tools or your detective notebook. Escape returns to the world. F mounts or dismounts the cyan bike in outdoor puzzle arenas. Steer with A and D, accelerate with W and reverse with S.
 
-| Follow the maze | Ride through the circuit arena |
-| --- | --- |
-| ![Walking](previews/path.webp) | ![Riding](previews/bike.webp) |
+Press **R** or **POV** to switch between first-person and follow cameras. Press **P** or **Ping**, then select a point on the ground or overhead map. A temporary player-coloured marker points out the location to the party. The signal carries coordinates only.
 
-The 201 entries share a stylized 3D prototype. Beyond the Veil uses actual maze cells for movement, pickups and plates. Room 309 has three searchable locations in a shared suite. Brush Rush displays the shared drawing on a 3D easel. Other titles use board pieces and action pads with their original turn rules. Use the instrument panel for detailed clues, votes, drawing, hints and restarts. Classic mode is also available when WebGL cannot start.
+In **Room 309**, approach a gold marker and use E to inspect it. Sweep the UV lamp with the mouse or a finger. Press and hold when the ridges light up. Find all three prints, then compare your private notes. In **Brush Rush**, approach the easel and use E as the artist. Draw directly on its surface, release to share a stroke and use Undo to remove it. The guessing player can submit through Studio.
+
+| Orbital Drift | Carousel Curse |
+| --- | --- |
+| ![Station](previews/orbits.webp) | ![Fairground](previews/fair.webp) |
+| **Beyond the Veil** | **Brush Rush** |
+| ![Garden](previews/garden.webp) | ![Atelier](previews/art.webp) |
+| **Deep Pressure** | **Timekeeper** |
+| ![Sailing](previews/port.webp) | ![Clockwork](previews/chronos.webp) |
+
+The 201 entries share a stylized 3D prototype with 11 environment families. Themes determine the scenery, lighting, costume and moving landmarks. Beyond the Veil uses actual maze cells for movement, pickups and plates. Room 309 has three searchable locations in a shared suite. Brush Rush displays the shared drawing on a 3D easel. Other titles use board pieces and action pads with their original turn rules. Use the instrument panel for detailed clues, votes, drawing, hints and restarts. Classic mode is also available when WebGL cannot start.
 
 Online players exchange short-lived avatar positions. The server validates puzzle actions separately. Only game progress is saved across restarts. Free movement and bike positions are cosmetic outside the maze, and bike ownership is local to each client.
 

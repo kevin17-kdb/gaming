@@ -1,8 +1,9 @@
-import {group,box,ball,limb,stone,cyl,shadow,clamp,damp,batch} from './geometry.js'
+import {hoop,spire,group,box,ball,limb,stone,cyl,shadow,clamp,damp,batch} from './geometry.js'
 const dark='#101624',cloth='#253149',belt='#5c3b31',trim='#d49d57',white='#dce1df'
-export function runner(scene,color,detective=false){
+export function runner(scene,color,theme='rail'){
+ const detective=theme==='suite'
  const root=group(scene),shade=shadow(root,1.28),body=group(root,0,.92),chest=group(body),head=group(chest,0,.68)
- const coat=detective?'#785238':'#254457',boot='#181d28',gear=group(chest)
+ const coat=({suite:'#785238',orbit:'#eee2c9',grove:'#4d7960',citadel:'#70405d',fair:'#b53846',winter:'#cb542b',foundry:'#ad6326',port:'#386e95',atelier:'#bb863d',clock:'#805537'})[theme]||'#254457',boot='#181d28',gear=group(chest)
  // Model faces down local negative Z. Body, knees, feet and elbows pivot independently.
  ball(gear,dark,0,.03,0,.42,.27,.32)
  limb(gear,coat,0,.32,0,.48,.69,.34)
@@ -31,6 +32,32 @@ export function runner(scene,color,detective=false){
   cyl(head,'#291f20',0,.227,0,.61,.038,.54)
   cyl(head,'#35272a',0,.316,0,.388,.185,.363)
   cyl(head,belt,0,.268,0,.399,.058,.379)
+ }else if(theme==='orbit'){
+  ball(head,coat,0,.132,.04,.53,.53,.48)
+  ball(head,'#2a263d',0,.125,-.147,.455,.333,.27)
+  hoop(head,'!'+color,0,.122,-.196,.194,.017).scale.y=.74
+  for(const sign of [-1,1]){
+   cyl(gear,white,sign*.155,.362,.277,.138,.45)
+   cyl(gear,'#dd7935',sign*.155,.39,.277,.14,.092)
+   cyl(head,dark,sign*.252,.132,0,.158,.052).rotation.z=Math.PI/2
+  }
+  box(gear,white,0,.38,.33,.23,.38,.086)
+  box(gear,'!'+color,0,.421,.382,.15,.078,.014)
+ }else if(theme==='grove'||theme==='port'){
+  spire(head,theme==='grove'?'#d69d55':'#bd8e61',0,.302,0,.825,.27)
+  cyl(head,'#65372b',0,.179,0,.831,.028)
+  cyl(head,color,0,.25,0,.606,.028)
+  for(let j=0;j<3;j++)cyl(gear,'#886744',-.175+j*.06,.46,.313,.031,.7).rotation.z=.34
+ }else if(theme==='winter'||theme==='fair'||theme==='atelier'){
+  ball(head,coat,0,.22,.02,.447,.36,.443)
+  cyl(head,white,0,.211,0,.459,.096)
+  ball(head,theme==='atelier'?dark:color,0,.411,.02,.111)
+  for(const sign of [-1,1])ball(head,white,sign*.187,.074,0,.125,.174,.19)
+ }else if(theme==='citadel'||theme==='clock'){
+  ball(head,'#718293',0,.183,.04,.444,.436,.412)
+  box(head,trim,0,.22,-.16,.41,.057,.113)
+  for(let j=0;j<8;j++)ball(head,'#af2937',0,.41-j*j*.003,j*.042-.076,.074,.158,.13)
+  for(const sign of [-1,1])ball(gear,'#b9925b',sign*.282,.54,0,.282,.19,.32)
  }else{
   ball(head,coat,0,.19,.03,.426,.4,.42)
   box(head,coat,0,.222,-.165,.36,.05,.155).rotation.x=.15

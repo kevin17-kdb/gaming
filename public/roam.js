@@ -1,3 +1,5 @@
+import {signals} from './signals.js'
+import {detail} from './detail.js'
 import {T,v,clamp,damp,clear,group,box,ball,cyl,hoop,batch} from './geometry.js'
 import {runner} from './actor.js'
 import {district} from './district.js'
@@ -9,7 +11,7 @@ const direction=(x,z)=>Math.atan2(-x,-z)
 function turn(a,b,k){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k}
 function panel(on){
  body.classList.toggle('instruments',on)
- if(game){game.keys.clear();game.floorTarget=null;game.stick={x:0,z:0};if(!on)game.resize()}
+ if(game){if(on)game.leaveDetail();game.keys.clear();game.floorTarget=null;game.stick={x:0,z:0};if(!on)game.resize()}
 }
 function end(){
  $('#perspective')?.remove()
@@ -74,7 +76,7 @@ class Session{
   this.view=document.createElement('div');this.view.id='roam'
   this.view.innerHTML=`<div class="mission"><small></small><h2></h2><p></p><div id="intel"></div></div>
   <canvas width="260" height="260" id="radar"></canvas>
-  <div class="motionBar"><button id="lens">Map</button><button id="task">Rules</button><button id="motor">Ride</button><button id="hop">Jump</button></div>
+  <div class="motionBar"><button id="ping" title="Mark a location for your party (P)">Ping</button><button id="eyes">POV</button><button id="lens">Map</button><button id="task">Rules</button><button id="motor">Ride</button><button id="hop">Jump</button></div>
   <button id="use"></button><div id="joy"><div></div></div>
   <div class="controlLegend">WASD · move　Shift · run　Space · jump　Drag · look　E · use　V · map</div>`
   $('.room').prepend(this.view);this.view.prepend(renderer.domElement)
@@ -83,18 +85,20 @@ class Session{
   this.bound=this.maze?(s.board.w*mazeSize/2+.65):this.inside?7:Math.max(13,Math.ceil((s.board.w||0)*.83)+6)
   this.region=district(this.root,s,chooseEnvironment(s.game,s.board),this.bound)
   this.players=s.players.map((_,i)=>{
-   const obj=runner(this.root,colors[i],this.inside)
+   const obj=runner(this.root,colors[i],this.region.theme)
    const spawn=this.maze?place(s.board.pos[i],s.board.w,mazeSize):this.inside?v((i-1)*1.24,0,4.15):v((i-1)*1.15,0,Math.min(this.bound-2,(s.board.w||0)*.825+5))
    obj.root.position.copy(spawn)
    return {...obj,y:0,vy:0,speed:0,vel:v(),saddle:false,lastCell:this.maze?s.board.pos[i]:null}
   })
-  if(!this.maze&&!this.inside){
+  if(!this.maze&&!this.inside&&s.game!==2){
    this.ride=bike(this.root)
    this.ride.position.copy(this.players[0].root.position).add(v(-1.75,0,-.6))
   }else $('#motor').hidden=true
   this.yaw=this.maze&&s.board.map[s.board.w+2]?-Math.PI/2:this.maze?Math.PI:0;this.pitch=this.maze?.74:.31;this.zoom=this.inside?3.1:5.3
+  if(this.maze)this.players.forEach(a=>a.root.rotation.y=this.yaw)
   this.top=false;this.now=performance.now();this.nextNet=0;this.network={}
   this.reach=0;this.floorTarget=null
+  this.signals=signals(this.root,s.players,colors)
   this.cursor=hoop(this.root,'!#ffe3a3',0,.4,0,.79,.031)
   this.cursor.rotation.x=Math.PI/2
   this.attach()
@@ -102,7 +106,7 @@ class Session{
   this.frame=requestAnimationFrame(t=>this.tick(t))
  }
  dispose(){
-  this.events.abort();cancelAnimationFrame(this.frame);this.view.remove()
+  this.leaveDetail();this.events.abort();cancelAnimationFrame(this.frame);this.view.remove()
   this.root.traverse(o=>{if(o.isLight)o.shadow?.dispose()})
   clear(this.root);renderer.renderLists.dispose()
  }
@@ -117,13 +121,18 @@ class Session{
  }
  sync(s,old){
   this.s=s
+  if(old&&old.level===s.level&&old.moves!==s.moves){
+   if(this.maze&&s.board.found.some((v,i)=>v&&!old.board.found[i]))this.signals.pulse(this.pos)
+   else if(this.acted&&this.acted.moves===old.moves)this.signals.pulse(this.acted.p)
+   this.acted=null
+  }
   if(old?.id!==s.id){
-   this.message='';this.follow=null;panel(false)
+   this.pinging=false;$('#ping').textContent='Ping';this.leaveDetail();this.message='';this.follow=null;panel(false)
    if(old)renderer.clear()
   }
   if(old&&old.code===s.code&&old.phase==='play'&&s.id===old.id&&old.moves===s.moves&&old.level===s.level&&this.layout)return
   this.layout?.dispose()
-  this.layout=field(this.root,s,{flag:()=>flag,inspect:i=>this.inspect(i),panel:()=>this.showTask()})
+  this.layout=field(this.root,s,{flag:()=>flag,inspect:i=>this.inspect(i),panel:()=>s.board.artist===s.id?this.enterDetail(-1):this.showTask()})
   if(this.maze){
    const index=s.board.pos[s.id]
    if(!this.walking&&index!==this.me.lastCell){
@@ -149,7 +158,16 @@ class Session{
   $('#task').onclick=()=>this.showTask()
   if(this.inside&&body.classList.contains('instruments')&&casePanel==='search')panel(false)
  }
- inspect(i){
+ enterDetail(i){
+  if(this.top)this.map()
+  this.detail=detail(this,i,()=>this.inspect(i,true))
+ }
+ leaveDetail(){
+  this.detail?.dispose();this.detail=null
+  this.follow=null
+ }
+ inspect(i,scanned=false){
+  if(!scanned&&!this.s.board.discovered.includes(i))return this.enterDetail(i)
   const here=this.s.id
   inspectSpot(i).then(()=>{
    if(game!==this||!this.inside)return
@@ -169,13 +187,16 @@ class Session{
   on(window,'resize',()=>this.resize())
   on(window,'blur',()=>{this.keys.clear();this.stick={x:0,z:0}})
   on(window,'keydown',e=>{
-   if(e.key==='Escape'&&!$('dialog[open]')){panel(false);return}
+   if(e.key==='Escape'&&!$('dialog[open]')){this.leaveDetail();panel(false);return}
+   if(this.detail)return
    if(this.paused||e.target.closest?.('input,textarea,select'))return
-   if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyF','KeyQ','KeyV','KeyR','ShiftLeft','ShiftRight','Space','ControlLeft','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))return
+   if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyF','KeyQ','KeyV','KeyR','KeyP','ShiftLeft','ShiftRight','Space','ControlLeft','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))return
    e.stopPropagation();e.preventDefault();this.keys.add(e.code)
    if(e.repeat)return
    if(e.code==='KeyE')this.use()
    if(e.code==='KeyV')this.map()
+   if(e.code==='KeyP')$('#ping').click()
+   if(e.code==='KeyR')this.eyes()
    if(e.code==='KeyF')this.mount()
    if(e.code==='KeyQ')this.showTask()
    if(e.code==='Space')this.jump()
@@ -183,16 +204,20 @@ class Session{
   on(window,'keyup',e=>this.keys.delete(e.code))
   let drag=null
   on(canvas,'pointerdown',e=>{
-   drag={x:e.clientX,y:e.clientY,d:0};if(e.isTrusted)canvas.setPointerCapture(e.pointerId)
+   if(e.isTrusted)canvas.setPointerCapture(e.pointerId)
+   if(this.detail)return this.detail.input(e,'down')
+   drag={x:e.clientX,y:e.clientY,d:0}
   })
   on(canvas,'pointermove',e=>{
+   if(this.detail)return this.detail.input(e,'move')
    if(!drag)return
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    drag={x:e.clientX,y:e.clientY,d:drag.d+Math.abs(dx)+Math.abs(dy)}
-   this.yaw-=dx*.005;this.pitch=clamp(this.pitch+dy*.004,.02,1.24)
+   this.yaw-=dx*.005;this.pitch=clamp(this.pitch+dy*.004,this.first?-.95:.02,1.24)
   })
-  on(canvas,'pointercancel',()=>{drag=null})
+  on(canvas,'pointercancel',e=>{drag=null;this.detail?.input(e,'cancel')})
   on(canvas,'pointerup',e=>{
+   if(this.detail)return this.detail.input(e,'up')
    if(drag&&drag.d<7)this.tap(e)
    drag=null
   })
@@ -208,19 +233,44 @@ class Session{
   on(joy,'pointerdown',e=>{joy.setPointerCapture(e.pointerId);steer(e)})
   on(joy,'pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))steer(e)})
   on(joy,'lostpointercapture',()=>{this.stick={x:0,z:0};joy.firstChild.style.transform=''})
+  $('#ping').onclick=()=>{
+   this.pinging=!this.pinging
+   $('#ping').textContent=this.pinging?'Cancel':'Ping'
+   if(this.pinging)notify('Tap the ground or map to mark a location for your team.')
+  }
+  $('#eyes').onclick=()=>this.eyes()
   $('#hop').onclick=()=>this.jump();$('#motor').onclick=()=>this.mount()
   $('#lens').onclick=()=>this.map();$('#use').onclick=()=>this.use()
   const close=document.createElement('button');close.id='resume3d';close.textContent='Return to world'
   close.onclick=()=>panel(false);this.view.after(close)
   this.events.signal.addEventListener('abort',()=>close.remove())
  }
+ eyes(){
+  if(this.top)this.map()
+  this.first=!this.first;this.pitch=this.first?.12:this.maze?.74:.31
+  $('#eyes').textContent=this.first?'Follow':'POV'
+ }
  map(){this.top=!this.top;this.view.classList.toggle('overhead',this.top);$('#lens').textContent=this.top?'Follow':'Map'}
  tap(e){
   const r=renderer.domElement.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},this.camera)
   const p=ray.ray.intersectPlane(new T.Plane(v(0,1,0),-.24),v())
+  if(p)p.y=0
+  if(this.pinging){
+   if(!p||Math.max(Math.abs(p.x),Math.abs(p.z))>this.bound)return notify('Choose a point inside the play area.')
+   this.signals.mark(this.s.id,p.x,p.z);$('#ping').click();return
+  }
+  if(this.inside||this.s.game===2){
+   for(const obj of this.layout.targets){
+    const center=obj.p.clone();center.y=this.inside?(obj.p.x?1.77:1.32):2.12
+    if(ray.ray.distanceToPoint(center)<(this.inside?.52:1.85)){
+     if(obj.p.distanceTo(this.pos)<obj.reach)this.use(obj)
+     else this.floorTarget=obj
+     return
+    }
+   }
+  }
   if(!p)return
-  p.y=0
   const target=this.near(p,1.1)
   if(target&&target.p.distanceTo(this.pos)<target.reach){this.use(target);return}
   if(this.top&&target&&!this.inside){this.use(target);return}
@@ -250,6 +300,7 @@ class Session{
  use(target=this.near(this.pos,3)){
   if(!target||this.paused)return
   this.reach=performance.now()+350;this.floorTarget=null
+  this.acted={p:target.p,moves:this.s.moves}
   target.run()
  }
  free(x,z){
@@ -337,6 +388,13 @@ class Session{
    this.camera.position.set(0,size*Math.max(1.09,1.13/this.camera.aspect),.01)
    this.camera.lookAt(0,0,0);return
   }
+  if(this.first){
+   const stride=Math.sin(this.stride||0)*.032
+   const eye=this.keys.has('ControlLeft')?1.27:1.69
+   this.camera.position.copy(this.pos).add(v(0,this.me.y+eye+stride,0))
+   this.camera.rotation.set(-this.pitch,this.yaw,0,'YXZ')
+   return
+  }
   const height=this.me.y*.79+1.26,dist=this.zoom*(this.me.saddle?1.32:1)
   const pitch=this.maze?Math.max(.62,this.pitch):this.pitch
   const h=Math.cos(pitch)*dist
@@ -349,8 +407,11 @@ class Session{
   if(this.s.local||this.netBusy||ms<this.nextNet)return
   const {code,token,level}=this.s,me=this.me
   this.nextNet=ms+110;this.netBusy=true
-  request({code,token,level,type:'pose',x:[this.pos.x,this.pos.z,me.y,Math.atan2(Math.sin(me.root.rotation.y),Math.cos(me.root.rotation.y)),me.vel.length(),Number(me.saddle)]})
-  .then(r=>{this.network=r}).catch(()=>{this.nextNet=ms+1800}).finally(()=>{this.netBusy=false})
+  request({code,token,level,type:'pose',x:[this.pos.x,this.pos.z,me.y,Math.atan2(Math.sin(me.root.rotation.y),Math.cos(me.root.rotation.y)),me.vel.length(),Number(me.saddle),...this.signals.packet(this.s.id)]})
+  .then(r=>{this.network=r
+   r.forEach((sample,i)=>{
+    if(i!==this.s.id&&sample?.length===8)this.signals.mark(i,sample[6],sample[7])
+   })}).catch(()=>{this.nextNet=ms+1800}).finally(()=>{this.netBusy=false})
  }
  radar(){
   const c=$('#radar').getContext('2d'),b=this.s.board
@@ -380,10 +441,20 @@ class Session{
  tick(ms){
   if(game!==this)return
   this.frame=requestAnimationFrame(t=>this.tick(t))
-  const dt=clamp((ms-this.now)/1000,.001,.055),t=ms*.001
+  const dt=clamp((ms-this.now)/1000,.001,.095),t=ms*.001
   this.now=ms
   if(this.paused)return
+  if(this.detail){
+   this.players.forEach(a=>a.root.visible=false)
+   this.layout.root.visible=!this.inside
+   this.region.update(t);this.detail.update(dt);this.net(ms)
+   renderer.render(this.root,this.camera);return
+  }
+  this.layout.root.visible=true
   this.move(dt,t);this.net(ms)
+  const stride=this.stride||0
+  this.stride=stride+dt*(this.me.saddle?0:this.me.vel.length()*2.55)
+  if(this.me.y===0&&Math.floor(stride/Math.PI)!==Math.floor(this.stride/Math.PI))footfall(this.region.theme,this.me.vel.length())
   this.players.forEach((a,i)=>{
    if(i===this.s.id)return
    const sample=this.network[i]
@@ -402,12 +473,24 @@ class Session{
     a.pose(dt,0,0,0,t,a.saddle,a.saddle)
    }
   })
-  this.players.forEach(a=>{a.root.visible=a===this.me||a.root.position.distanceTo(this.pos)>.54})
+  this.players.forEach(a=>{a.root.visible=a===this.me?(!this.first&&!this.top):a.root.position.distanceTo(this.pos)>.54&&!this.top})
   this.look(dt);this.region.update(t);this.layout.update(t,this.camera)
-  this.radar()
+  this.signals.update(ms,this.camera);this.radar()
   renderer.render(this.root,this.camera)
  }
 }
 globalThis.roam={sync,end,panel,is3D:enabled}
 if(state)sync(state)
 
+
+function footfall(theme,speed){
+ if(muted||!sound||sound.state!=='running')return
+ const soft=['winter','grove','suite'].includes(theme)
+ const t=sound.currentTime,osc=sound.createOscillator(),gain=sound.createGain()
+ osc.type=soft?'sine':'triangle'
+ osc.frequency.setValueAtTime((soft?105:164)+Math.random()*21,t)
+ osc.frequency.exponentialRampToValueAtTime(42,t+.075)
+ gain.gain.setValueAtTime(Math.min(.055,.011*speed),t)
+ gain.gain.exponentialRampToValueAtTime(.0001,t+.099)
+ osc.connect(gain).connect(sound.destination);osc.start(t);osc.stop(t+.1)
+}

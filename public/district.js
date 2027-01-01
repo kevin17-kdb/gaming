@@ -1,14 +1,16 @@
+import {landmarks,setting} from './landmarks.js'
 import {T,group,box,ball,stone,cyl,spire,hoop,batch,seedRandom,label,glow,shadow,v} from './geometry.js'
 const metal='#283448',iron='#141c30',brass='#d19854',oak='#763f2c',cream='#e6c998'
 export function district(root,s,env,extent){
  const noir=s.game===1,maze=s.game===0
  const random=seedRandom(s.seed*700+s.level*35+s.game+1)
- const night=noir||[1,3,7].includes(env),garden=maze||[0,2,5].includes(env)
+ const title=games[s.game][0],theme=setting(s.game,title)
+ const night=['suite','orbit','rail','clock','foundry'].includes(theme),garden=['grove','citadel','atelier','winter','fair'].includes(theme)
  const land=group(root),motion=[],blocks=[]
  const accent=['#ffc979','#73e2ff','#ffb14f','#ff708d','#ff9d5d','#64ffd1','#ffedbd','#ffbb62'][env]
  const glowCol='!'+accent
- const dusk=night?'#314467':garden?'#e6b196':'#ec9169'
- root.fog=new T.FogExp2(dusk,night?.014:.011)
+ const dusk=theme==='winter'?'#bee2f5':theme==='foundry'?'#883423':theme==='orbit'?'#221736':theme==='port'?'#a3d6db':night?'#314467':garden?'#e6b196':'#ec9169'
+ root.fog=new T.FogExp2(dusk,theme==='orbit'?.004:night?.014:.011)
  root.background=new T.Color(dusk)
  const sky=new T.Mesh(new T.SphereGeometry(215,40,24),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:{rim:{value:new T.Color(dusk)},zenith:{value:new T.Color(night?'#070e29':garden?'#4774a1':'#43458a')},sun:{value:new T.Color(night?'#c7efff':'#fff0c6')}},
@@ -48,7 +50,9 @@ export function district(root,s,env,extent){
   }
  }
  const outside=group(root)
- if(!garden){
+ if(['port','orbit'].includes(theme)){
+  // Keep the sea and orbital horizons clear.
+ }else if(!garden){
   // Each building has its own silhouette and lit office windows.
   for(let i=0;i<115;i++){
    const a=i*2.4,dist=extent+10+random()*76,x=Math.cos(a)*dist,z=Math.sin(a)*dist
@@ -133,15 +137,44 @@ export function district(root,s,env,extent){
   box(land,'#482b1d',0,.34,0,2.5,.66,1.24)
   box(land,'#aa7247',0,.68,0,2.6,.09,1.34);stop(0,0,2.6,1.34,.8)
   const violin=group(land,0,.8,0);violin.rotation.y=.32
-  ball(violin,'#cc6125',-.47,0,0,.64,.18,.56)
-  ball(violin,'#b85021',-.06,0,0,.5,.17,.44)
-  box(violin,'#241823',.3,.085,0,1.26,.07,.095)
-  for(let i=-1;i<=1;i++)box(violin,cream,.18,.13,i*.025,1.37,.01,.007)
+  const contour=new T.Shape()
+  contour.moveTo(-.8,0)
+  contour.bezierCurveTo(-.8,.26,-.53,.34,-.35,.24)
+  contour.bezierCurveTo(-.42,.15,-.18,.09,-.17,.2)
+  contour.bezierCurveTo(.05,.28,.19,.16,.19,0)
+  contour.bezierCurveTo(.19,-.16,.05,-.28,-.17,-.2)
+  contour.bezierCurveTo(-.18,-.09,-.42,-.15,-.35,-.24)
+  contour.bezierCurveTo(-.53,-.34,-.8,-.26,-.8,0)
+  for(const [y,depth,col,scale] of [[-.054,.119,'#6d2411',1],[.066,.009,'#32191a',1.01],[.078,.006,'#bf5721',.982]]){
+   const geo=new T.ExtrudeGeometry(contour,{depth,bevelSegments:3,bevelSize:.006,bevelThickness:.004})
+   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,roughness:.36}))
+   m.userData.temporary=m.material.userData.owned=true;m.rotation.x=-Math.PI/2;m.position.y=y;m.scale.setScalar(scale);m.castShadow=true;violin.add(m)
+  }
+  box(violin,'#241823',.34,.106,0,1.04,.023,.086)
+  box(violin,'#572b16',.54,.048,0,.79,.085,.125)
+  cyl(violin,'#8a3819',.93,.05,0,.168,.136)
+  cyl(violin,brass,.93,.121,0,.085,.012)
+  ball(violin,iron,-.64,.104,.13,.27,.036,.172)
+  box(violin,iron,-.61,.107,0,.27,.04,.09)
+  box(violin,cream,-.31,.116,0,.022,.047,.158)
+  for(let i=0;i<4;i++){
+   const sign=i%2?1:-1
+   box(violin,cream,.08,.14,(i-1.5)*.019,1.45,.004,.004)
+   const x=.57+i*.081
+   cyl(violin,iron,x,.06,sign*.09,.019,.14).rotation.x=Math.PI/2
+   ball(violin,iron,x,.06,sign*.155,.059,.053,.034)
+  }
+  for(const sign of [-1,1]){
+   for(let j=-8;j<=8;j++)cyl(violin,iron,-.312+j*.012,.09,sign*(.112+.022*Math.sin(j*.4)),.017,.008)
+   for(const j of [-8,8])cyl(violin,iron,-.312+j*.012,.091,sign*(.112+.022*Math.sin(j*.4)),.035,.008)
+  }
  }
- if(noir)room()
+ if(noir){
+  room();for(const x of [-4.08,4.08])stop(x,-6.48,3,.7)
+ }
  else{
   for(let i=-e;i<e;i+=2)for(let j=-e;j<e;j+=2){
-   box(land,(i+j)%4?'#384553':'#414c59',i+1,-.05,j+1,1.985,.1,1.985)
+   box(land,theme==='winter'?((i+j)%4?'#99b7ce':'#a5c3d5'):(theme==='grove'||theme==='port'||theme==='atelier')?((i+j)%4?'#8b5b3a':'#75452f'):(i+j)%4?'#384553':'#414c59',i+1,-.05,j+1,1.985,.1,1.985)
   }
   for(let i=0;i<4;i++){
    railing([0,e,0,-e][i],[e,0,-e,0][i],i*Math.PI*.5)
@@ -175,6 +208,12 @@ export function district(root,s,env,extent){
    stop(x,z,step,step,h)
   })
  }
+ if(theme==='atelier'){
+  stop(0,0,5.3,.32)
+  for(const sign of [-1,1]){stop(sign*9.6,0,1.4,21);stop(sign*7.6,-5,8.8,.75)}
+ }
+ const updateScene=landmarks(root,s,e,theme,accent,title)
+ motion.push(updateScene)
  batch(land)
- return {blocks,update:t=>motion.forEach(fn=>fn(t))}
+ return {theme,blocks,update:t=>motion.forEach(fn=>fn(t))}
 }
